@@ -1,0 +1,390 @@
+{
+  "stages": [
+    {
+      "id": 1,
+      "title": "Everyday English",
+      "level": "beginner",
+      "description": "Talk about yourself, your day and the food you love."
+    },
+    {
+      "id": 2,
+      "title": "The World Around Us",
+      "level": "elementary",
+      "description": "Travel, space and health: practical English with real facts."
+    },
+    {
+      "id": 3,
+      "title": "Knowledge and Ideas",
+      "level": "intermediate",
+      "description": "History, great inventions and the environment."
+    },
+    {
+      "id": 4,
+      "title": "The Modern World",
+      "level": "upper-intermediate",
+      "description": "Technology, money and your career: give and defend opinions."
+    }
+  ],
+  "lessons": [
+    {
+      "id": "nice-to-meet-you",
+      "stage": 1,
+      "level": "beginner",
+      "category": "Daily Life",
+      "title": "Nice to Meet You",
+      "description": "Introduce yourself, your hometown, family and hobbies.",
+      "objectives": [
+        "Introduce yourself and say where you are from",
+        "Talk about your family and hobbies",
+        "Learn how English is used around the world"
+      ],
+      "intro": "In this lesson we'll practise introducing ourselves. Here's an interesting fact: about one and a half billion people speak English, but most of them are not native speakers. So you're in good company!",
+      "notes": "English is spoken by around 1.5 billion people worldwide, but only about 400 million of them are native speakers. This means that most English conversations in the world happen between non-native speakers. When you meet someone new, it is common to say \"Nice to meet you\", and in business situations people often shake hands. Simple questions like \"Where are you from?\" and \"What do you do?\" help to start a conversation. In many English-speaking countries, people avoid very personal questions, such as age or salary, when they first meet someone.",
+      "vocabulary": [
+        {"word": "hometown", "meaning": "the town or city where you grew up", "example": "My hometown is a small city by the sea."},
+        {"word": "hobby", "meaning": "an activity you do for fun in your free time", "example": "My favourite hobby is photography."},
+        {"word": "introduce", "meaning": "to tell someone your name or another person's name", "example": "Let me introduce myself."},
+        {"word": "native speaker", "meaning": "a person who learned a language as a child at home", "example": "She is a native speaker of Spanish."},
+        {"word": "occupation", "meaning": "your job", "example": "What is your occupation? I'm a nurse."},
+        {"word": "get along with", "meaning": "to have a friendly relationship with someone", "example": "I get along with my sister very well."}
+      ],
+      "questions": [
+        {"text": "Can you introduce yourself? Tell me your name and where you are from."},
+        {"text": "What is your hometown like? Is it big or small, quiet or busy?"},
+        {"text": "Who is in your family, and do you get along with them?"},
+        {"text": "What hobbies do you have in your free time?"},
+        {"text": "Quick question about the lesson: are most English speakers in the world native speakers or non-native speakers?", "answer": "Non-native speakers. About 1.5 billion people speak English, but only around 400 million are native speakers."}
+      ]
+    },
+    {
+      "id": "daily-routine",
+      "stage": 1,
+      "level": "beginner",
+      "category": "Daily Life",
+      "title": "My Daily Routine",
+      "description": "Describe your day with the present simple and learn about body clocks.",
+      "objectives": [
+        "Describe your daily routine with the present simple",
+        "Use frequency words like usually, often and never",
+        "Learn why some people are early birds and others night owls"
+      ],
+      "intro": "Today we'll talk about daily routines. Did you know that we spend about one third of our lives sleeping? Some people are early birds who love the morning, and others are night owls who feel more awake in the evening.",
+      "notes": "A routine is the set of things you do regularly, usually at the same time every day. We use the present simple tense to talk about routines: \"I get up at seven\", \"She takes the bus to work\". Scientists say that people have different body clocks, called chronotypes. Early birds feel most energetic in the morning, while night owls are more active late in the day. Most adults need seven to nine hours of sleep a night, so the average person spends about one third of their life asleep. Good routines, such as going to bed at the same time every night, can improve sleep and concentration.",
+      "vocabulary": [
+        {"word": "routine", "meaning": "the things you regularly do, in the same order", "example": "My morning routine starts with a cup of tea."},
+        {"word": "early bird", "meaning": "a person who likes getting up early", "example": "I'm an early bird, I wake up at six."},
+        {"word": "night owl", "meaning": "a person who likes staying up late", "example": "My brother is a night owl and studies at midnight."},
+        {"word": "commute", "meaning": "the journey to work or school", "example": "My commute takes forty minutes by bus."},
+        {"word": "chore", "meaning": "a small job you do at home, like cleaning", "example": "Washing the dishes is my least favourite chore."},
+        {"word": "usually", "meaning": "most of the time", "example": "I usually have breakfast at home."}
+      ],
+      "questions": [
+        {"text": "What time do you usually get up, and what is the first thing you do?"},
+        {"text": "How do you get to school or work? How long is your commute?"},
+        {"text": "Which household chores do you do, and which one do you dislike the most?"},
+        {"text": "Are you an early bird or a night owl? Why do you think so?"},
+        {"text": "From the lesson: how many hours of sleep do most adults need each night?", "answer": "Seven to nine hours."}
+      ]
+    },
+    {
+      "id": "food-around-the-world",
+      "stage": 1,
+      "level": "beginner",
+      "category": "Food & Culture",
+      "title": "Food Around the World",
+      "description": "Talk about your favourite dishes and the surprising history of food.",
+      "objectives": [
+        "Describe dishes, ingredients and tastes",
+        "Talk about likes and dislikes",
+        "Learn where common foods originally came from"
+      ],
+      "intro": "Let's talk about food! Many foods travelled around the world. For example, tomatoes, potatoes and chocolate all came from the Americas and reached Europe only about five hundred years ago. And Turkish coffee is on UNESCO's list of cultural heritage.",
+      "notes": "Food tells the story of history and travel. Tomatoes, potatoes, corn and cacao, which is used to make chocolate, originally came from the Americas. They arrived in Europe in the 1500s, after the voyages of Columbus, so for most of its history Italian cooking had no tomato sauce! The Maya and the Aztecs drank chocolate as a bitter drink, not as a sweet bar. In 2013 UNESCO added Turkish coffee culture and tradition to its list of Intangible Cultural Heritage, because it is an important part of social life. Today, dishes like pizza, sushi and kebab are eaten all over the world.",
+      "vocabulary": [
+        {"word": "cuisine", "meaning": "the style of cooking of a country or region", "example": "I love Japanese cuisine."},
+        {"word": "ingredient", "meaning": "one of the foods used to make a dish", "example": "The main ingredients are rice and beans."},
+        {"word": "recipe", "meaning": "instructions for cooking a dish", "example": "This recipe is from my grandmother."},
+        {"word": "dish", "meaning": "a type of prepared food", "example": "Lahmacun is my favourite dish."},
+        {"word": "spicy", "meaning": "with a hot, strong taste", "example": "Indian curry can be very spicy."},
+        {"word": "originate", "meaning": "to come from a place or begin there", "example": "Potatoes originated in South America."}
+      ],
+      "questions": [
+        {"text": "What is your favourite dish? Can you describe it?"},
+        {"text": "What ingredients do you need to make a traditional dish from your country?"},
+        {"text": "Do you like spicy food? Which food from another country would you like to try?"},
+        {"text": "Do you cook at home? Tell me about the last meal you cooked or ate."},
+        {"text": "From the lesson: where did tomatoes and chocolate originally come from?", "answer": "From the Americas (Central and South America)."}
+      ]
+    },
+    {
+      "id": "travelling-abroad",
+      "stage": 2,
+      "level": "elementary",
+      "category": "Travel",
+      "title": "Travelling Abroad",
+      "description": "Airports, hotels and asking for help, plus facts about world tourism.",
+      "objectives": [
+        "Use travel words for airports and hotels",
+        "Make polite requests with could and would like",
+        "Talk about past trips and dream destinations"
+      ],
+      "intro": "In this lesson we'll practise travel English: airports, hotels and asking for directions. Fun fact: France is the most visited country in the world, with around one hundred million international tourists a year.",
+      "notes": "When you travel abroad you usually need a passport, and some countries also ask for a visa. At the airport you check in, drop off your luggage and get a boarding pass. After landing, you go through passport control and sometimes customs. Useful polite phrases are \"Could you tell me how to get to the station?\" and \"I'd like to book a room for two nights.\" France is the most visited country in the world, with around 100 million international tourists a year; Spain and the United States are also top destinations. Learning a few words of the local language, like hello and thank you, is a nice way to show respect.",
+      "vocabulary": [
+        {"word": "passport", "meaning": "an official document you need to travel to other countries", "example": "Don't forget your passport!"},
+        {"word": "boarding pass", "meaning": "the card that lets you get on a plane", "example": "Please show your boarding pass at the gate."},
+        {"word": "luggage", "meaning": "the bags you take on a trip", "example": "My luggage is too heavy."},
+        {"word": "customs", "meaning": "the place at a border where officers check what you bring", "example": "We waited at customs for an hour."},
+        {"word": "destination", "meaning": "the place you are travelling to", "example": "Japan is my dream destination."},
+        {"word": "book", "meaning": "to reserve a room, ticket or table", "example": "I'd like to book a table for two."}
+      ],
+      "questions": [
+        {"text": "What is the best trip you have ever taken? Where did you go?"},
+        {"text": "Imagine you are at a hotel reception. How would you ask to book a room?"},
+        {"text": "What do you always pack in your luggage when you travel?"},
+        {"text": "Which destination would you most like to visit, and why?"},
+        {"text": "From the lesson: which country is the most visited in the world?", "answer": "France, with around 100 million international tourists a year."}
+      ]
+    },
+    {
+      "id": "solar-system",
+      "stage": 2,
+      "level": "elementary",
+      "category": "Science",
+      "title": "Our Solar System",
+      "description": "Planets, the Sun and space travel: science in simple English.",
+      "objectives": [
+        "Use comparatives and superlatives (bigger, the largest)",
+        "Learn key facts about the planets",
+        "Give opinions about space exploration"
+      ],
+      "intro": "Today we're going to space! Our solar system has eight planets that orbit the Sun. Jupiter is the largest planet, and sunlight takes about eight minutes to reach the Earth. Mars is called the Red Planet because its soil contains rust. And here's a strange fact: a day on Venus is longer than a year on Venus.",
+      "notes": "The solar system formed about 4.6 billion years ago. It has one star, the Sun, and eight planets: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus and Neptune. The Sun contains about 99.8 percent of all the mass in the solar system. Light from the Sun travels for about eight minutes before it reaches Earth. Jupiter is the largest planet; more than 1,300 Earths could fit inside it. Mars is called the Red Planet because its soil contains iron oxide, which is rust. Venus spins so slowly that one day on Venus (243 Earth days) is longer than its year (225 Earth days). In 2006 Pluto was reclassified as a dwarf planet.",
+      "vocabulary": [
+        {"word": "orbit", "meaning": "to travel around a planet or star", "example": "The Earth orbits the Sun once a year."},
+        {"word": "planet", "meaning": "a large round object that moves around a star", "example": "Mercury is the smallest planet."},
+        {"word": "gravity", "meaning": "the force that pulls things towards each other", "example": "Gravity on the Moon is weaker than on Earth."},
+        {"word": "astronaut", "meaning": "a person who travels into space", "example": "Astronauts live on the space station for months."},
+        {"word": "dwarf planet", "meaning": "an object like a planet, but too small to be a full planet", "example": "Pluto is now a dwarf planet."},
+        {"word": "telescope", "meaning": "an instrument that makes far objects look closer", "example": "I saw Saturn's rings through a telescope."}
+      ],
+      "questions": [
+        {"text": "Which planet do you find the most interesting, and why?"},
+        {"text": "From the lesson: why is Mars called the Red Planet?", "answer": "Because its soil contains iron oxide (rust), which makes it look red."},
+        {"text": "Would you like to travel to space as an astronaut? Why or why not?"},
+        {"text": "Do you think humans will live on another planet one day? What problems might they face?"},
+        {"text": "And one more fact question: which is the largest planet in our solar system?", "answer": "Jupiter."}
+      ]
+    },
+    {
+      "id": "healthy-body-mind",
+      "stage": 2,
+      "level": "elementary",
+      "category": "Health",
+      "title": "Healthy Body, Healthy Mind",
+      "description": "Exercise, diet, sleep and stress: talk about a healthy lifestyle.",
+      "objectives": [
+        "Talk about habits, exercise and diet",
+        "Give advice with should and shouldn't",
+        "Learn health facts from the World Health Organization"
+      ],
+      "intro": "This lesson is about health. The World Health Organization recommends that adults do at least one hundred and fifty minutes of moderate exercise every week. And your brain, which is only about two percent of your body weight, uses around twenty percent of your energy!",
+      "notes": "The World Health Organization (WHO) recommends that adults do at least 150 minutes of moderate physical activity, such as brisk walking or cycling, every week. About 60 percent of the human body is water, so drinking enough water is important. The brain makes up only about 2 percent of body weight but uses around 20 percent of the body's energy. Sleep is essential for health: during sleep the brain stores memories and the body repairs itself. A balanced diet includes vegetables, fruit, whole grains and protein, and limits sugar and processed food. Stress can also affect physical health, so walking in nature, meditation and spending time with friends are good for both body and mind.",
+      "vocabulary": [
+        {"word": "balanced diet", "meaning": "eating the right amounts of different healthy foods", "example": "A balanced diet includes lots of vegetables."},
+        {"word": "work out", "meaning": "to do physical exercise", "example": "I work out at the gym three times a week."},
+        {"word": "stay in shape", "meaning": "to keep your body fit and healthy", "example": "She swims to stay in shape."},
+        {"word": "stress", "meaning": "a feeling of worry and pressure", "example": "Exams cause a lot of stress."},
+        {"word": "moderate", "meaning": "not too much and not too little", "example": "Moderate exercise like walking is good for you."},
+        {"word": "habit", "meaning": "something you do regularly, often without thinking", "example": "Drinking water every morning is a good habit."}
+      ],
+      "questions": [
+        {"text": "What do you do to stay healthy? Do you work out?"},
+        {"text": "How would you describe your diet? Is it balanced?"},
+        {"text": "What do you usually do when you feel stressed?"},
+        {"text": "From the lesson: how many minutes of moderate exercise per week does the WHO recommend for adults?", "answer": "At least 150 minutes a week."},
+        {"text": "Which healthy habit would you like to start, and what advice would you give a friend who wants to be healthier?"}
+      ]
+    },
+    {
+      "id": "ancient-civilizations",
+      "stage": 3,
+      "level": "intermediate",
+      "category": "History",
+      "title": "Ancient Civilizations",
+      "description": "From Göbekli Tepe to the pyramids: talk about the past with the past simple.",
+      "objectives": [
+        "Talk about history with the past simple and passive (was built)",
+        "Learn about Mesopotamia, Egypt and Göbekli Tepe",
+        "Explain why early inventions like writing mattered"
+      ],
+      "intro": "Let's travel back in time. The Great Pyramid of Giza was built about four thousand five hundred years ago, and the Sumerians in Mesopotamia created one of the first writing systems. But even older is Göbekli Tepe, near Şanlıurfa in Türkiye, which was built more than eleven thousand years ago by hunter-gatherers.",
+      "notes": "Civilizations began when people started farming and living in cities. In Mesopotamia, the land between the Tigris and Euphrates rivers, the Sumerians developed cuneiform, one of the earliest writing systems, around 3200 BC. In Egypt, the Great Pyramid of Giza was built around 2560 BC for the pharaoh Khufu, and for nearly 4,000 years it was the tallest human-made structure on Earth. However, the oldest known monumental site is Göbekli Tepe, near Şanlıurfa in Türkiye. Its huge carved stone pillars were built around 9500 BC, more than 11,000 years ago and thousands of years before Stonehenge or the pyramids. Archaeologists were amazed because it was built by hunter-gatherers, before farming was common. It became a UNESCO World Heritage Site in 2018.",
+      "vocabulary": [
+        {"word": "civilization", "meaning": "an advanced society with cities, laws and culture", "example": "Ancient Egypt was a great civilization."},
+        {"word": "ancient", "meaning": "from a very long time ago", "example": "We visited an ancient temple."},
+        {"word": "archaeologist", "meaning": "a scientist who studies the past by digging up old objects", "example": "Archaeologists found pottery under the city."},
+        {"word": "monument", "meaning": "a large structure built to remember a person or event", "example": "The pyramids are famous monuments."},
+        {"word": "hunter-gatherer", "meaning": "a person who lives by hunting animals and collecting wild plants", "example": "Early humans were hunter-gatherers."},
+        {"word": "empire", "meaning": "a group of countries ruled by one leader or government", "example": "The Roman Empire was huge."}
+      ],
+      "questions": [
+        {"text": "Which ancient civilization do you find the most interesting, and why?"},
+        {"text": "From the lesson: what is special about Göbekli Tepe?", "answer": "It is the oldest known monumental site, built about 11,000 years ago by hunter-gatherers, thousands of years before the pyramids and Stonehenge."},
+        {"text": "Have you ever visited a historical site or museum? What did you see there?"},
+        {"text": "Why do you think writing was such an important invention for early civilizations?"},
+        {"text": "If you could travel back in time to one ancient city, where would you go and what would you ask the people there?"}
+      ]
+    },
+    {
+      "id": "inventions",
+      "stage": 3,
+      "level": "intermediate",
+      "category": "Science & Technology",
+      "title": "Inventions That Changed the World",
+      "description": "The printing press, penicillin, the Web: discuss what changed history.",
+      "objectives": [
+        "Describe inventions and their effects",
+        "Use the passive voice (was invented, was discovered)",
+        "Compare the past and the present"
+      ],
+      "intro": "Today's topic is great inventions. Around fourteen forty, Johannes Gutenberg built a printing press that made books much cheaper. In nineteen twenty-eight Alexander Fleming discovered penicillin, the first antibiotic, completely by accident. And in nineteen eighty-nine Tim Berners-Lee invented the World Wide Web.",
+      "notes": "Some inventions completely changed how people live. Around 1440, Johannes Gutenberg developed a printing press with movable metal type in Germany. Books became cheaper, and knowledge spread much faster across Europe. In 1876 Alexander Graham Bell received a patent for the telephone. In 1903 the Wright brothers made the first powered aeroplane flight, which lasted only 12 seconds. In 1928 the Scottish scientist Alexander Fleming discovered penicillin by accident, when mould killed bacteria in one of his dishes; antibiotics have since saved millions of lives. In 1989 Tim Berners-Lee, working at CERN, proposed the World Wide Web, which made the internet easy for everyone to use.",
+      "vocabulary": [
+        {"word": "invention", "meaning": "something new that someone has created", "example": "The telephone was an amazing invention."},
+        {"word": "discover", "meaning": "to find something for the first time", "example": "Fleming discovered penicillin."},
+        {"word": "by accident", "meaning": "without planning it", "example": "I found the old photo by accident."},
+        {"word": "breakthrough", "meaning": "an important new discovery or development", "example": "The vaccine was a medical breakthrough."},
+        {"word": "patent", "meaning": "an official right to be the only one to make or sell an invention", "example": "Bell got a patent for the telephone."},
+        {"word": "spread", "meaning": "to move to more places or people", "example": "News spreads quickly on the internet."}
+      ],
+      "questions": [
+        {"text": "Which invention do you think is the most important in history, and why?"},
+        {"text": "From the lesson: how did Alexander Fleming discover penicillin?", "answer": "By accident, in 1928, when mould growing in one of his dishes killed bacteria."},
+        {"text": "Which invention could you not live without in your daily life?"},
+        {"text": "How did the printing press change the world? Can you compare it with the internet?"},
+        {"text": "If you could invent something to solve a problem in your life, what would it be?"}
+      ]
+    },
+    {
+      "id": "changing-planet",
+      "stage": 3,
+      "level": "intermediate",
+      "category": "Environment",
+      "title": "Our Changing Planet",
+      "description": "Climate change, recycling and renewable energy: discuss solutions.",
+      "objectives": [
+        "Explain causes and effects (because, so, as a result)",
+        "Learn the science of climate change in simple words",
+        "Agree, disagree and suggest solutions"
+      ],
+      "intro": "In this lesson we'll discuss climate change. The Earth is now about one point two degrees Celsius warmer than in the late eighteen hundreds, mainly because we burn coal, oil and gas. Small actions help too: recycling aluminium saves about ninety-five percent of the energy needed to make new aluminium.",
+      "notes": "Climate change means long-term changes in temperatures and weather patterns. Since the late 1800s, the Earth's average temperature has risen by about 1.2 degrees Celsius. The main cause is burning fossil fuels (coal, oil and gas), which releases carbon dioxide and other greenhouse gases. These gases trap heat in the atmosphere. Effects include melting glaciers, rising sea levels and more extreme heatwaves, droughts and floods. In 2015 almost every country signed the Paris Agreement, which aims to keep warming well below 2 degrees and ideally at 1.5 degrees. People can help by saving energy, using public transport and recycling. For example, recycling aluminium saves about 95 percent of the energy needed to make new aluminium, and a plastic bottle can take hundreds of years to break down.",
+      "vocabulary": [
+        {"word": "fossil fuels", "meaning": "coal, oil and gas, formed from ancient plants and animals", "example": "Most cars still run on fossil fuels."},
+        {"word": "greenhouse gas", "meaning": "a gas, like carbon dioxide, that traps heat in the atmosphere", "example": "Cows produce methane, a greenhouse gas."},
+        {"word": "renewable energy", "meaning": "energy from sources that don't run out, like sun and wind", "example": "Our town uses renewable energy from wind turbines."},
+        {"word": "drought", "meaning": "a long period with little or no rain", "example": "The drought destroyed the crops."},
+        {"word": "recycle", "meaning": "to use something again or make something new from it", "example": "We recycle paper and glass."},
+        {"word": "carbon footprint", "meaning": "the amount of carbon dioxide your activities produce", "example": "Flying increases your carbon footprint."}
+      ],
+      "questions": [
+        {"text": "Have you noticed any changes in the weather where you live in recent years?"},
+        {"text": "From the lesson: what is the main cause of climate change?", "answer": "Burning fossil fuels (coal, oil and gas), which releases carbon dioxide and other greenhouse gases."},
+        {"text": "What do you personally do to reduce your carbon footprint?"},
+        {"text": "Should governments make strict laws to reduce pollution, or should it be each person's choice? Why?"},
+        {"text": "Do you think renewable energy, like solar and wind power, can replace fossil fuels? Why or why not?"}
+      ]
+    },
+    {
+      "id": "artificial-intelligence",
+      "stage": 4,
+      "level": "upper-intermediate",
+      "category": "Technology",
+      "title": "Artificial Intelligence in Our Lives",
+      "description": "How AI works, where we use it and what risks it brings.",
+      "objectives": [
+        "Explain how AI and machine learning work in simple terms",
+        "Discuss advantages and disadvantages",
+        "Express and support opinions (In my view..., On the other hand...)"
+      ],
+      "intro": "Today's topic is artificial intelligence. The term was first used in nineteen fifty-six. In nineteen ninety-seven a computer called Deep Blue beat the world chess champion Garry Kasparov. Today, AI recommends films, translates languages and even helps you practise English, like right now!",
+      "notes": "Artificial intelligence (AI) is the ability of computers to do tasks that usually need human intelligence, such as understanding language, recognising images or making decisions. The term was coined in 1956 at a conference at Dartmouth College in the United States. In 1997 IBM's computer Deep Blue defeated the world chess champion Garry Kasparov. Modern AI mostly uses machine learning: instead of following fixed rules written by programmers, the system learns patterns from large amounts of data. AI is used in voice assistants, translation apps, navigation, medical image analysis and the recommendations you see on streaming and shopping sites. People also discuss its risks, such as bias in data, privacy, misinformation and the effect on jobs.",
+      "vocabulary": [
+        {"word": "algorithm", "meaning": "a set of steps a computer follows to solve a problem", "example": "The algorithm decides which videos you see."},
+        {"word": "machine learning", "meaning": "a way for computers to learn from data instead of fixed rules", "example": "Spam filters use machine learning."},
+        {"word": "data", "meaning": "facts and information, especially stored on computers", "example": "The app collects data about your location."},
+        {"word": "bias", "meaning": "unfair preference for or against something", "example": "Biased data can lead to unfair decisions."},
+        {"word": "privacy", "meaning": "the right to keep your personal information to yourself", "example": "I worry about my privacy online."},
+        {"word": "automate", "meaning": "to make a machine do a task instead of a person", "example": "Many factories automate repetitive work."}
+      ],
+      "questions": [
+        {"text": "Which AI tools or apps do you use in your daily life, and what do you use them for?"},
+        {"text": "From the lesson: what is machine learning?", "answer": "A way for computers to learn patterns from large amounts of data instead of following fixed rules."},
+        {"text": "Do you think AI will create more jobs or take more jobs away? Why?"},
+        {"text": "What are the biggest risks of AI? Which one worries you the most?"},
+        {"text": "Would you trust an AI doctor or an AI teacher? Explain your opinion."}
+      ]
+    },
+    {
+      "id": "money-matters",
+      "stage": 4,
+      "level": "upper-intermediate",
+      "category": "Economics",
+      "title": "Money Matters",
+      "description": "From the first coins in Lydia to budgets and inflation.",
+      "objectives": [
+        "Talk about saving, spending and budgets",
+        "Understand basic economic ideas like inflation and interest",
+        "Use conditionals (If I had more money, I would...)"
+      ],
+      "intro": "This lesson is about money. Did you know that some of the world's first coins were made in Lydia, in western Anatolia, in today's Türkiye, more than two and a half thousand years ago? We'll also talk about saving, budgets and inflation, which means that prices rise over time.",
+      "notes": "Before money existed, people exchanged goods directly, which is called barter. Some of the first coins in history were made in the kingdom of Lydia, in western Anatolia (modern Türkiye), in the 7th century BC. They were made of electrum, a natural mix of gold and silver. Today most money is digital. Inflation means that prices rise over time, so the same amount of money buys less. A budget is a plan for how you spend and save your income. One popular guideline is the 50/30/20 rule: 50 percent of income for needs, 30 percent for wants and 20 percent for savings. Saving early is powerful because of compound interest: you earn interest not only on your savings but also on the interest they have already earned.",
+      "vocabulary": [
+        {"word": "budget", "meaning": "a plan for how to spend and save money", "example": "I keep a monthly budget."},
+        {"word": "inflation", "meaning": "a general rise in prices over time", "example": "Inflation made food more expensive."},
+        {"word": "income", "meaning": "money you receive, for example from your job", "example": "Rent takes a third of my income."},
+        {"word": "save up", "meaning": "to keep money over time to buy something", "example": "I'm saving up for a new laptop."},
+        {"word": "afford", "meaning": "to have enough money to buy something", "example": "I can't afford a car yet."},
+        {"word": "interest", "meaning": "extra money a bank pays you, or you pay on a loan", "example": "My savings account pays 3 percent interest."}
+      ],
+      "questions": [
+        {"text": "Are you a saver or a spender? Can you give an example?"},
+        {"text": "From the lesson: what does inflation mean?", "answer": "Prices rise over time, so the same amount of money buys less."},
+        {"text": "What is something you are saving up for, or would like to save up for?"},
+        {"text": "Do you think schools should teach children how to manage money? Why?"},
+        {"text": "If you suddenly had ten thousand dollars, what would you do with it?"}
+      ]
+    },
+    {
+      "id": "job-interview",
+      "stage": 4,
+      "level": "upper-intermediate",
+      "category": "Career",
+      "title": "Getting the Job",
+      "description": "Practise a real job interview using the STAR method.",
+      "objectives": [
+        "Answer common job interview questions",
+        "Structure answers with the STAR method",
+        "Talk about strengths, experience and future goals"
+      ],
+      "intro": "In our final lesson you'll practise for a job interview. A useful technique for answering interview questions is the STAR method: Situation, Task, Action and Result. I'll ask you some typical interview questions, so imagine you're applying for your dream job.",
+      "notes": "Job interviews often start with \"Tell me about yourself\". A good answer is short (about one or two minutes) and focuses on your experience, skills and why you want the job. To answer questions about your experience, many people use the STAR method: describe the Situation, the Task you had, the Action you took and the Result. Before an interview, research the company and prepare examples that show your strengths. It is also good to prepare a question for the interviewer, such as \"What does a typical day in this role look like?\" Common questions include your strengths and weaknesses, a challenge you solved, and where you see yourself in five years.",
+      "vocabulary": [
+        {"word": "apply for", "meaning": "to formally ask for a job or place", "example": "I'm applying for a marketing job."},
+        {"word": "strength", "meaning": "a quality or ability that you are good at", "example": "My biggest strength is communication."},
+        {"word": "weakness", "meaning": "something you are not very good at", "example": "One weakness is that I'm too detail-oriented."},
+        {"word": "experience", "meaning": "knowledge and skill you get by doing something", "example": "I have three years of experience in sales."},
+        {"word": "challenge", "meaning": "a difficult task or problem", "example": "Moving abroad was a big challenge."},
+        {"word": "teamwork", "meaning": "working well together with other people", "example": "Good teamwork helped us finish on time."}
+      ],
+      "questions": [
+        {"text": "Let's begin the interview. Tell me about yourself and which job you are applying for."},
+        {"text": "What are your greatest strengths? Can you give me an example?"},
+        {"text": "From the lesson: what do the letters in the STAR method stand for?", "answer": "Situation, Task, Action, Result."},
+        {"text": "Tell me about a challenge you faced and how you solved it. Try to use the STAR method."},
+        {"text": "Where do you see yourself in five years?"}
+      ]
+    }
+  ]
+}

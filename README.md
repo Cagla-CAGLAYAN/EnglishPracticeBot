@@ -1,6 +1,6 @@
 # English Practice Bot
 
-Sesli İngilizce konuşma pratiği botu. Mikrofona İngilizce konuşursunuz, bot sizi dinler, yapay zekâ modeline gönderir, cevabı ekrana yazar ve sesli okur. Gramer hatalarınızı ayrı bir "Correction" kutusunda düzeltir.
+Sesli İngilizce konuşma eğitimi programı. Bot, aşamalı bir **ders programı** üzerinden ilerler: her derste bir konuyu (günlük yaşam, bilim, tarih, çevre, teknoloji, ekonomi…) kısaca anlatır, ardından programdaki soruları sırayla sorar. Siz mikrofona İngilizce cevap verirsiniz; bot cevabınızı değerlendirir, gramer hatalarınızı düzeltir, konuyla ilgili bilgi ekler ve sıradaki soruya geçer. Böylece hem konuşma pratiği yapar hem de farklı konularda bilgi edinirsiniz.
 
 > [algsoch/english_bot](https://github.com/algsoch/english_bot) projesi örnek alınarak sadeleştirilmiş bir sürümdür: veritabanı, kullanıcı hesabı ve Node/React derlemesi yoktur; tek komutla çalışır.
 
@@ -17,16 +17,37 @@ Sesli İngilizce konuşma pratiği botu. Mikrofona İngilizce konuşursunuz, bot
 ```
 
 1. **Konuşma → Metin (STT):** Tarayıcıdaki `SpeechRecognition` API'si konuşmanızı canlı olarak yazıya çevirir. Siz durunca metin otomatik gönderilir.
-2. **Metin → AI:** Backend, seçtiğiniz partner/mod/seviyeye göre bir öğretmen prompt'u hazırlar ve son mesajlarla birlikte modele gönderir. Model `{"reply": ..., "correction": ...}` biçiminde JSON döner.
-3. **AI cevabı → Ekran + Ses (TTS):** Cevap sohbet balonunda gösterilir ve `speechSynthesis` ile sesli okunur. Düzeltme sadece ekranda gösterilir, okunmaz.
+2. **Metin → AI:** Backend; dersin notlarını, anahtar kelimelerini ve o anki soruyu içeren bir öğretmen prompt'u hazırlar ve son mesajlarla birlikte modele gönderir. Model `{"correction", "answered", "reply"}` biçiminde JSON döner. `answered` true ise backend programdaki **sıradaki soruyu** ekler; false ise (soru sorduysanız, anlamadıysanız) aynı soruda kalınır. Soru sırası modelin elinde değil, programdadır.
+3. **AI cevabı → Ekran + Ses (TTS):** Cevap ve sıradaki soru sohbet balonunda gösterilir ve `speechSynthesis` ile sesli okunur. Düzeltme sadece ekranda gösterilir, okunmaz.
+
+## Ders programı
+
+| Aşama | Seviye | Dersler |
+|---|---|---|
+| 1. Everyday English | Beginner (A1–A2) | Nice to Meet You · My Daily Routine · Food Around the World |
+| 2. The World Around Us | Elementary (A2–B1) | Travelling Abroad · Our Solar System · Healthy Body, Healthy Mind |
+| 3. Knowledge and Ideas | Intermediate (B1–B2) | Ancient Civilizations · Inventions That Changed the World · Our Changing Planet |
+| 4. The Modern World | Upper-intermediate (B2–C1) | Artificial Intelligence in Our Lives · Money Matters · Getting the Job |
+
+Her ders şunları içerir:
+
+- **Giriş:** Bot konuyu birkaç cümleyle anlatır (ör. Göbekli Tepe'nin 11.000 yıllık olması, Mars'ın neden kırmızı olduğu).
+- **Ders notları:** Hedefler, konu metni ve 6 anahtar kelime (anlamı ve örnek cümlesiyle). Konuşurken kullandığınız kelimeler ✓ ile işaretlenir.
+- **5 soru:** Kişisel görüş soruları ve dersteki bilgilerle ilgili kavrama soruları. Soruyu anlamazsanız ya da bot'a bir şey sorarsanız ders ilerlemez; bot açıklar ve soruyu basitleştirerek tekrar sorar.
+- **Ders sonu raporu:** Cevaplanan soru sayısı, düzeltme sayısı, kullanılan anahtar kelimeler ve kişisel geri bildirim. İlerleme tarayıcıda saklanır, sıradaki ders önerilir.
+
+### Yeni ders eklemek
+
+Dersler `backend/curriculum.json` dosyasındadır; kod değiştirmeden yeni ders eklenebilir. Her ders şu alanlara sahiptir: `id`, `stage`, `level`, `category`, `title`, `description`, `objectives`, `intro` (sesli okunan giriş), `notes` (botun bilgi kaynağı), `vocabulary` (`word`, `meaning`, `example`) ve `questions` (`text`, kavrama sorularında `answer`). Bot yalnızca `notes` içindeki bilgileri kullanacak şekilde yönlendirilir; böylece uydurma bilgi riski azalır.
 
 ## Özellikler
 
 - 🎤 Sesli giriş (canlı transkript), istenirse klavyeyle de yazılabilir
 - 🔊 Cevapların sesli okunması, ses ve konuşma hızı seçimi, "Listen again" butonu
 - ✍️ Hatalı cümlelerin düzeltilmiş hâli ve kısa açıklaması
-- 🎭 3 partner: **Emma** (öğretmen), **Jake** (arkadaş), **Sarah** (iş görüşmecisi)
-- 💬 5 mod: Free talk, Grammar, Vocabulary, Travel, Business
+- 📚 12 derslik, 4 aşamalı eğitim programı ve ilerleme takibi
+- 🗣️ Serbest sohbet sekmesi (Free talk): Grammar, Vocabulary, Travel, Business konuları
+- 🎭 3 partner: **Emma** (öğretmen), **Jake** (arkadaş), **Sarah** (iş görüşmecisi, serbest sohbette)
 - 📶 3 seviye: Beginner, Intermediate, Advanced
 - 🙌 Eller serbest mod: bot konuşmasını bitirince mikrofon otomatik tekrar açılır
 - 🔇 Yankı önleme: bot konuşurken mikrofon dinlemez
@@ -64,7 +85,7 @@ cp .env.example .env        # Windows: copy .env.example .env
 python run.py
 ```
 
-Tarayıcıda **http://localhost:8000** adresini açın, mikrofon izni verin ve 🎤 butonuna basarak konuşmaya başlayın.
+Tarayıcı otomatik olarak **http://localhost:8000** adresini açar (port `.env` içindeki `APP_PORT` ile değiştirilebilir). **Program** sekmesinden bir ders seçin, mikrofon izni verin ve 🎤 butonuna (ya da boşluk tuşuna) basarak cevap verin.
 
 ## Ayarlar (`.env`)
 
@@ -87,8 +108,10 @@ Tarayıcıda **http://localhost:8000** adresini açın, mikrofon izni verin ve �
 ```
 ├── backend/
 │   ├── config.py       # .env ayarları
+│   ├── curriculum.json # ders programı: aşamalar, dersler, kelimeler, sorular
+│   ├── curriculum.py   # programı yükler ve doğrular
 │   ├── ai_service.py   # prompt'lar + Groq/Ollama çağrısı + JSON ayrıştırma
-│   └── main.py         # FastAPI: /api/chat, /api/greeting, /api/health + statik dosyalar
+│   └── main.py         # FastAPI: /api/curriculum, /api/lesson/*, /api/chat + statik dosyalar
 ├── frontend/
 │   ├── index.html      # arayüz
 │   ├── style.css       # stil (açık/koyu tema)
@@ -101,7 +124,30 @@ Tarayıcıda **http://localhost:8000** adresini açın, mikrofon izni verin ve �
 
 ## API
 
-`POST /api/chat`
+| Uç nokta | Açıklama |
+|---|---|
+| `GET /api/curriculum` | Aşamalar ve dersler (kavrama sorularının cevapları sunucuda kalır) |
+| `POST /api/lesson/start` | `{lesson_id}` → giriş metni + ilk soru |
+| `POST /api/lesson/chat` | `{lesson_id, step, message, history}` → tepki, düzeltme, sıradaki soru, ders bitti mi, özet |
+| `POST /api/chat` | Serbest sohbet |
+
+Örnek ders cevabı (`POST /api/lesson/chat`):
+
+```json
+{
+  "reply": "Actually, Jupiter is the largest planet, not Saturn. More than 1,300 Earths could fit inside it.",
+  "correction": "",
+  "answered": true,
+  "step": 5,
+  "total": 5,
+  "question": "",
+  "finished": true,
+  "closing": "That was the last question. Well done, you have completed the lesson \"Our Solar System\"!",
+  "summary": "You explained your ideas clearly. Next time, practise comparatives like 'bigger than'."
+}
+```
+
+Serbest sohbet: `POST /api/chat`
 
 ```json
 {
