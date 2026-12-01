@@ -29,6 +29,7 @@
     settings: $("settings"), settingsToggle: $("settingsToggle"),
     personality: $("personality"), mode: $("mode"), level: $("level"), recLang: $("recLang"),
     voice: $("voice"), rate: $("rate"), rateValue: $("rateValue"),
+    ttsEngine: $("ttsEngine"), engineNote: $("engineNote"), previewVoice: $("previewVoice"),
     autoSpeak: $("autoSpeak"), handsFree: $("handsFree"), resetProgress: $("resetProgress"),
   };
 
@@ -67,7 +68,8 @@
   function saveSettings() {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
       personality: els.personality.value, mode: els.mode.value, level: els.level.value,
-      recLang: els.recLang.value, rate: els.rate.value, voice: els.voice.value,
+      recLang: els.recLang.value, rate: els.rate.value,
+      ttsEngine: els.ttsEngine.value, voices: voiceChoice,
       autoSpeak: els.autoSpeak.checked, handsFree: els.handsFree.checked,
     }));
   }
@@ -99,53 +101,200 @@
   }
 
   /* ================= Text-to-Speech ================= */
+  /*
+   * Engines: "browser" (speechSynthesis) or a local neural engine served by the backend
+   * ("kokoro" = Kokoro 1.0, "supertonic" = Supertonic 3) via POST /api/tts.
+   */
+
+  const ttsEngines = {};  // id -> {name, available, reason, voices: [{id, label}], default_voice}
+  const voiceChoice = { ...(savedSettings.voices || {}) };  // chosen voice per engine
+  if (savedSettings.voice && !voiceChoice.browser) voiceChoice.browser = savedSettings.voice;
+  let speechToken = 0;    // increases on every new/stopped utterance, cancels older ones
+  let currentAudio = null;
+
+  const currentEngine = () => els.ttsEngine.value || "browser";
+
+  async function loadTtsEngines() {
+    try {
+      const data = await api("/api/tts/voices");
+      for (const e of data.engines) {
+        ttsEngines[e.id] = e;
+        const opt = new Option(e.available ? `${e.name} (neural, runs locally)` : `${e.name} (unavailable)`, e.id);
+        opt.disabled = !e.available;
+        if (!e.available) opt.title = e.reason;
+        els.ttsEngine.add(opt);
+      }
+    } catch {
+      /* neural voices are optional */
+    }
+    const wanted = savedSettings.ttsEngine;
+    if (wanted && ttsEngines[wanted]?.available) els.ttsEngine.value = wanted;
+    populateVoices();
+  }
 
   function populateVoices() {
-    if (!synth) return;
-    const voices = synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en"));
-    if (!voices.length) {
-      if (!els.voice.options.length) els.voice.add(new Option("Browser default", ""));
+    const engine = currentEngine();
+    if (engine !== "browser") {
+      const e = ttsEngines[engine];
+      els.engineNote.textContent = "Natural neural voice running on your computer. The first sentence takes a moment while the model loads.";
+      els.voice.innerHTML = "";
+      for (const v of e.voices) els.voice.add(new Option(v.label, v.id));
+      els.voice.value = e.voices.some((v) => v.id === voiceChoice[engine]) ? voiceChoice[engine] : e.default_voice;
       return;
     }
-    const previous = els.voice.value || savedSettings.voice;
+    els.engineNote.textContent = "Uses the voices installed in your browser / operating system.";
+    if (!synth) {
+      els.voice.innerHTML = "";
+      els.voice.add(new Option("Not supported in this browser", ""));
+      return;
+    }
+    const voices = synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en"));
+    if (!voices.length) {
+      els.voice.innerHTML = "";
+      els.voice.add(new Option("Browser default", ""));
+      return;
+    }
     els.voice.innerHTML = "";
     for (const v of voices) els.voice.add(new Option(`${v.name} (${v.lang})`, v.name));
     const preferred =
-      voices.find((v) => v.name === previous) ||
+      voices.find((v) => v.name === voiceChoice.browser) ||
       voices.find((v) => /natural|neural|google us english|aria|jenny/i.test(v.name)) ||
       voices.find((v) => v.lang === "en-US") ||
       voices[0];
     els.voice.value = preferred.name;
   }
 
-  function speak(text, onDone, { force = false } = {}) {
-    if (!synth || (!els.autoSpeak.checked && !force) || !text) {
-      onDone && onDone();
-      return;
+  // Split text into sentence groups so neural audio can start after the first sentence.
+  // Only split at punctuation followed by a space, so numbers like 1.5 stay intact.
+  function splitForSpeech(text) {
+    const sentences = text.split(/(?<=[.!?]["'”)\]]?)\s+/).map((t) => t.trim()).filter(Boolean);
+    const chunks = [];
+    let current = "";
+    for (const sentence of sentences) {
+      const limit = chunks.length === 0 ? 120 : 280;  // keep the first chunk short
+      if (current && (current + " " + sentence).length > limit) {
+        chunks.push(current);
+        current = sentence;
+      } else {
+        current = current ? `${current} ${sentence}` : sentence;
+      }
     }
-    synth.cancel();
+    if (current) chunks.push(current);
+    return chunks.length ? chunks : [text];
+  }
+
+  async function fetchSpeech(engine, voice, text, speed) {
+    const res = await fetch("/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ engine, voice, text, speed }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(typeof data.detail === "string" ? data.detail : `TTS error ${res.status}`);
+    }
+    return res.blob();
+  }
+
+  function playBlob(blob, token) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      currentAudio = audio;
+      const cleanup = () => {
+        URL.revokeObjectURL(url);
+        if (currentAudio === audio) currentAudio = null;
+      };
+      audio.onended = () => { cleanup(); resolve(); };
+      audio.onpause = () => { if (token !== speechToken) { cleanup(); resolve(); } };
+      audio.onerror = () => { cleanup(); reject(new Error("audio playback failed")); };
+      audio.play().catch((err) => { cleanup(); reject(err); });
+    });
+  }
+
+  function speakBrowser(text, finish) {
+    if (!synth) return finish();
     const utter = new SpeechSynthesisUtterance(text);
-    const voice = synth.getVoices().find((v) => v.name === els.voice.value);
+    const voice = currentEngine() === "browser" ? synth.getVoices().find((v) => v.name === els.voice.value) : null;
     utter.voice = voice || null;
     utter.lang = voice ? voice.lang : "en-US";
     utter.rate = Number(els.rate.value);
+    utter.onend = finish;
+    utter.onerror = finish;
+    synth.speak(utter);
+  }
+
+  async function speakNeural(text, token, finish) {
+    const engine = currentEngine();
+    const voice = els.voice.value;
+    const speed = Number(els.rate.value);
+    const chunks = splitForSpeech(text);
+    const request = (t) => {
+      const p = fetchSpeech(engine, voice, t, speed);
+      p.catch(() => {});  // handled where awaited; avoids unhandled-rejection noise if interrupted
+      return p;
+    };
+    setStatus("Preparing voice…");
+    let pending = request(chunks[0]);
+    let index = 0;
+    try {
+      for (; index < chunks.length; index++) {
+        const blob = await pending;
+        if (token !== speechToken) return;
+        if (index + 1 < chunks.length) pending = request(chunks[index + 1]);  // prefetch next part
+        if (index === 0) setStatus("Speaking… press the microphone to interrupt and answer.");
+        await playBlob(blob, token);
+        if (token !== speechToken) return;
+      }
+      finish();
+    } catch (err) {
+      if (token !== speechToken) return;
+      console.warn("Neural TTS failed:", err);
+      setStatus(`${ttsEngines[engine]?.name || engine} failed (${err.message}). Using the browser voice instead.`);
+      speakBrowser(chunks.slice(index).join(" "), finish);
+    }
+  }
+
+  function speak(text, onDone, { force = false } = {}) {
+    stopSpeaking();
+    if ((!els.autoSpeak.checked && !force) || !text) {
+      onDone && onDone();
+      return;
+    }
+    const token = ++speechToken;
     const finish = () => {
+      if (token !== speechToken) return;  // interrupted by a newer action
       state.speaking = false;
       updateUi();
       if (!state.listening && !state.busy) setStatus(idleStatus());
       onDone && onDone();
     };
-    utter.onend = finish;
-    utter.onerror = finish;
     state.speaking = true;
     updateUi();
-    synth.speak(utter);
+    if (currentEngine() === "browser") speakBrowser(text, finish);
+    else speakNeural(text, token, finish);
   }
 
   function stopSpeaking() {
+    speechToken++;
     if (synth) synth.cancel();
+    if (currentAudio) currentAudio.pause();
+    currentAudio = null;
     state.speaking = false;
   }
+
+  els.ttsEngine.addEventListener("change", () => {
+    stopSpeaking();
+    updateUi();
+    populateVoices();
+    saveSettings();
+  });
+  els.voice.addEventListener("change", () => {
+    voiceChoice[currentEngine()] = els.voice.value;
+  });
+  els.previewVoice.addEventListener("click", () => {
+    speak("Hi! I'm your English practice partner. Shall we start today's lesson?", null, { force: true });
+  });
 
   // After the bot speaks, open the microphone again in hands-free mode
   const afterBotSpeaks = () => {
@@ -754,9 +903,11 @@
   }
 
   if (synth) {
-    populateVoices();
-    synth.onvoiceschanged = populateVoices; // voices load asynchronously in Chrome
+    // browser voices load asynchronously in Chrome
+    synth.onvoiceschanged = () => { if (currentEngine() === "browser") populateVoices(); };
   }
+  populateVoices();
+  loadTtsEngines();
 
   setView("program");
   loadCurriculum();

@@ -8,3 +8,5 @@ __pycache__/
 ._*
 .idea/
 .vscode/
+models/
+*.part

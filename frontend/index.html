@@ -55,8 +55,17 @@
           <option value="en-IN">English (India)</option>
         </select>
       </label>
+      <label>Voice engine
+        <select id="ttsEngine">
+          <option value="browser">Browser voice (built-in)</option>
+        </select>
+        <span id="engineNote" class="field-note"></span>
+      </label>
       <label>Bot voice
-        <select id="voice"></select>
+        <span class="inline">
+          <select id="voice"></select>
+          <button id="previewVoice" class="secondary small" type="button" title="Play a sample">▶ Preview</button>
+        </span>
       </label>
       <label>Speech rate <span id="rateValue">1.0</span>
         <input id="rate" type="range" min="0.6" max="1.4" step="0.1" value="1">

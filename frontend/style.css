@@ -281,3 +281,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
   .notes { grid-template-columns: 1fr; }
   .lessonprogress { width: 100%; }
 }
+
+/* ---------- Voice settings ---------- */
+.settings .inline { display: flex; gap: 6px; }
+.settings .inline select { flex: 1; min-width: 0; }
+.field-note { font-size: .75rem; color: var(--muted); min-height: 1em; }

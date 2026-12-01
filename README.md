@@ -43,7 +43,7 @@ Dersler `backend/curriculum.json` dosyasındadır; kod değiştirmeden yeni ders
 ## Özellikler
 
 - 🎤 Sesli giriş (canlı transkript), istenirse klavyeyle de yazılabilir
-- 🔊 Cevapların sesli okunması, ses ve konuşma hızı seçimi, "Listen again" butonu
+- 🔊 Cevapların sesli okunması; 3 ses motoru (tarayıcı sesi, **Kokoro 1.0**, **Supertonic 3**), ses ve konuşma hızı seçimi, "Preview" ve "Listen again" butonları
 - ✍️ Hatalı cümlelerin düzeltilmiş hâli ve kısa açıklaması
 - 📚 12 derslik, 4 aşamalı eğitim programı ve ilerleme takibi
 - 🗣️ Serbest sohbet sekmesi (Free talk): Grammar, Vocabulary, Travel, Business konuları
@@ -87,6 +87,22 @@ python run.py
 
 Tarayıcı otomatik olarak **http://localhost:8000** adresini açar (port `.env` içindeki `APP_PORT` ile değiştirilebilir). **Program** sekmesinden bir ders seçin, mikrofon izni verin ve 🎤 butonuna (ya da boşluk tuşuna) basarak cevap verin.
 
+## Ses motorları (Text-to-Speech)
+
+Ayarlar → **Voice engine** menüsünden seçilir; seçilen motor ve ses tarayıcıda hatırlanır.
+
+| Motor | Nasıl çalışır | Sesler |
+|---|---|---|
+| Browser voice | Tarayıcının/işletim sisteminin kendi sesleri (`speechSynthesis`) | Sisteme göre değişir |
+| **Kokoro 1.0** | [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx), 82M parametre, bilgisayarınızda CPU'da çalışır | 28 İngilizce ses: Heart, Bella, Michael, Emma, George… (Amerikan ve İngiliz aksanı) |
+| **Supertonic 3** | Supertone'un [supertonic](https://github.com/supertone-inc/supertonic) modeli, bilgisayarınızda CPU'da çalışır | 10 ses: Female 1–5, Male 1–5 |
+
+- Model dosyaları ilk kullanımda `models/` klasörüne otomatik indirilir (Kokoro ≈ 350 MB, Supertonic 3 ≈ 400 MB). Önceden indirmek için: `python download_models.py`
+- Metin cümle gruplarına bölünür; ilk cümle çalarken sonraki hazırlanır, böylece bekleme kısalır.
+- Bellek tasarrufu için aynı anda yalnızca bir model bellekte tutulur.
+- Neural motor hata verirse bot otomatik olarak tarayıcı sesine geçer.
+- Lisanslar: Kokoro modeli Apache 2.0; Supertonic 3 modeli OpenRAIL-M (kod MIT).
+
 ## Ayarlar (`.env`)
 
 | Değişken | Açıklama | Varsayılan |
@@ -99,6 +115,9 @@ Tarayıcı otomatik olarak **http://localhost:8000** adresini açar (port `.env`
 | `TEMPERATURE` | Yaratıcılık (0–1) | `0.8` |
 | `MAX_TOKENS` | Cevap uzunluk sınırı | `300` |
 | `HISTORY_LIMIT` | Modele gönderilen önceki mesaj sayısı | `12` |
+| `KOKORO_MODEL_PATH` / `KOKORO_VOICES_PATH` | Kokoro model dosyaları | `models/kokoro/...` |
+| `SUPERTONIC_MODEL_DIR` | Supertonic 3 model klasörü | `models/supertonic-3` |
+| `TTS_AUTO_DOWNLOAD` | Eksik model dosyalarını ilk kullanımda indir | `true` |
 | `APP_HOST` / `APP_PORT` | Sunucu adresi | `127.0.0.1` / `8000` |
 
 > İpucu: Daha büyük modeller (ör. Groq'taki 70B) daha doğru gramer açıklamaları yapar. Küçük yerel modeller hızlıdır ama açıklamaları bazen hatalı olabilir.
@@ -111,12 +130,14 @@ Tarayıcı otomatik olarak **http://localhost:8000** adresini açar (port `.env`
 │   ├── curriculum.json # ders programı: aşamalar, dersler, kelimeler, sorular
 │   ├── curriculum.py   # programı yükler ve doğrular
 │   ├── ai_service.py   # prompt'lar + Groq/Ollama çağrısı + JSON ayrıştırma
+│   ├── tts_service.py  # Kokoro 1.0 ve Supertonic 3 ile yerel seslendirme
 │   └── main.py         # FastAPI: /api/curriculum, /api/lesson/*, /api/chat + statik dosyalar
 ├── frontend/
 │   ├── index.html      # arayüz
 │   ├── style.css       # stil (açık/koyu tema)
 │   └── app.js          # Speech-to-Text, Text-to-Speech, sohbet mantığı
 ├── run.py              # sunucuyu başlatır
+├── download_models.py  # TTS modellerini önceden indirir
 ├── start.bat / start.sh
 ├── requirements.txt
 └── .env.example
@@ -130,6 +151,8 @@ Tarayıcı otomatik olarak **http://localhost:8000** adresini açar (port `.env`
 | `POST /api/lesson/start` | `{lesson_id}` → giriş metni + ilk soru |
 | `POST /api/lesson/chat` | `{lesson_id, step, message, history}` → tepki, düzeltme, sıradaki soru, ders bitti mi, özet |
 | `POST /api/chat` | Serbest sohbet |
+| `GET /api/tts/voices` | Kullanılabilir ses motorları ve sesleri |
+| `POST /api/tts` | `{engine, voice, text, speed}` → WAV ses |
 
 Örnek ders cevabı (`POST /api/lesson/chat`):
 

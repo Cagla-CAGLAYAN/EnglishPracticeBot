@@ -21,6 +21,12 @@ class Settings(BaseSettings):
     MAX_TOKENS: int = 300
     HISTORY_LIMIT: int = 12  # how many previous messages are sent to the model
 
+    # Local neural text-to-speech (optional; the browser voice works without them)
+    KOKORO_MODEL_PATH: str = "models/kokoro/kokoro-v1.0.onnx"
+    KOKORO_VOICES_PATH: str = "models/kokoro/voices-v1.0.bin"
+    SUPERTONIC_MODEL_DIR: str = "models/supertonic-3"
+    TTS_AUTO_DOWNLOAD: bool = True  # download missing model files on first use
+
     # Server
     APP_HOST: str = "127.0.0.1"
     APP_PORT: int = 8000

@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import List, Literal
 
 from fastapi import FastAPI, HTTPException
+from fastapi import Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -12,6 +13,7 @@ from pydantic import BaseModel, Field
 from .ai_service import MODES, PERSONAS, get_ai_service
 from .config import settings
 from .curriculum import get_lesson, load_curriculum, public_curriculum
+from . import tts_service
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
@@ -87,6 +89,13 @@ class LessonChatResponse(BaseModel):
     summary: str = ""
 
 
+class TtsRequest(BaseModel):
+    engine: str
+    voice: str = ""
+    text: str = Field(min_length=1, max_length=1500)
+    speed: float = Field(default=1.0, ge=0.5, le=2.0)
+
+
 PERSONA_NAMES = {"teacher": "Emma", "friend": "Jake", "interviewer": "Sarah"}
 
 
@@ -110,6 +119,23 @@ def options():
 @app.post("/api/greeting")
 def greeting(req: GreetingRequest):
     return {"reply": get_ai_service().greeting(req.personality, req.mode)}
+
+
+@app.get("/api/tts/voices")
+def tts_voices():
+    return {"engines": tts_service.list_engines()}
+
+
+@app.post("/api/tts")
+async def tts(req: TtsRequest):
+    try:
+        audio = await run_in_threadpool(tts_service.synthesize, req.engine, req.voice, req.text.strip(), req.speed)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("TTS failed")
+        raise HTTPException(status_code=500, detail=f"TTS error: {exc}") from exc
+    return Response(content=audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/curriculum")
