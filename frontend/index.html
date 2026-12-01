@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>English Practice Bot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">EP</span>
+        <div>
+          <h1>English Practice Bot</h1>
+          <p class="subtitle">Speak, listen and improve your English</p>
+        </div>
+      </div>
+      <button id="settingsToggle" class="ghost" aria-expanded="false" aria-controls="settings">Settings</button>
+    </header>
+
+    <section id="settings" class="settings" hidden>
+      <label>Partner
+        <select id="personality">
+          <option value="teacher">Emma – Teacher</option>
+          <option value="friend">Jake – Friend</option>
+          <option value="interviewer">Sarah – Job interviewer</option>
+        </select>
+      </label>
+      <label>Mode
+        <select id="mode">
+          <option value="free_talk">Free talk</option>
+          <option value="grammar">Grammar focus</option>
+          <option value="vocabulary">Vocabulary building</option>
+          <option value="travel">Travel English</option>
+          <option value="business">Business English</option>
+        </select>
+      </label>
+      <label>Level
+        <select id="level">
+          <option value="beginner">Beginner (A1–A2)</option>
+          <option value="intermediate" selected>Intermediate (B1–B2)</option>
+          <option value="advanced">Advanced (C1–C2)</option>
+        </select>
+      </label>
+      <label>Accent (recognition)
+        <select id="recLang">
+          <option value="en-US">English (US)</option>
+          <option value="en-GB">English (UK)</option>
+          <option value="en-AU">English (Australia)</option>
+          <option value="en-IN">English (India)</option>
+        </select>
+      </label>
+      <label>Bot voice
+        <select id="voice"></select>
+      </label>
+      <label>Speech rate <span id="rateValue">1.0</span>
+        <input id="rate" type="range" min="0.6" max="1.4" step="0.1" value="1">
+      </label>
+      <label class="check"><input id="autoSpeak" type="checkbox" checked> Read replies aloud</label>
+      <label class="check"><input id="handsFree" type="checkbox"> Hands-free (listen again after the bot speaks)</label>
+      <button id="newChat" class="secondary">Start new conversation</button>
+    </section>
+
+    <div id="support" class="notice" hidden></div>
+
+    <main id="chat" class="chat" aria-live="polite"></main>
+
+    <footer class="composer">
+      <div id="liveTranscript" class="live" aria-live="polite"></div>
+      <div class="row">
+        <button id="micBtn" class="mic" title="Hold a conversation by voice" aria-label="Start speaking">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2Z"/></svg>
+        </button>
+        <form id="textForm" class="textform">
+          <input id="textInput" type="text" placeholder="…or type your message" autocomplete="off">
+          <button type="submit" class="secondary">Send</button>
+        </form>
+      </div>
+      <p id="status" class="status">Press the microphone and start speaking.</p>
+    </footer>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
