@@ -12,5 +12,4 @@ if not exist .env (
     pause
     exit /b
 )
-start "" http://localhost:8000
 .venv\Scripts\python run.py
