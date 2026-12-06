@@ -1,75 +1,80 @@
 /*
  * English Practice Bot – frontend
  *
- * Voice loop:  microphone --(Speech-to-Text, Web Speech API)--> text
- *              text --(POST /api/lesson/chat or /api/chat)--> AI model --> reply text
- *              reply text --> shown in the chat + read aloud (Text-to-Speech, speechSynthesis)
+ * Voice loop:  microphone --(MediaRecorder)--> audio --(POST /api/stt, Groq Whisper)--> text
+ *              text --(POST /api/lesson/chat or /api/chat)--> reply + correction
+ *              reply --> written into the script + read aloud (device voice or a neural voice)
  *
  * Two ways to practise:
- *   Program   – structured lessons (topic intro -> questions from the curriculum -> feedback)
- *   Free talk – open conversation
+ *   Lessons   – the curriculum: topic intro, then the lesson's questions in order, then a report
+ *   Free talk – open conversation with Emma, Jake or Sarah
  */
 (() => {
   "use strict";
 
   const $ = (id) => document.getElementById(id);
   const els = {
-    // layout
-    tabProgram: $("tabProgram"), tabFree: $("tabFree"),
-    programView: $("programView"), chatView: $("chatView"),
-    stages: $("stages"), overallText: $("overallText"), overallBar: $("overallBar"), continueBtn: $("continueBtn"),
-    // lesson
-    lessonBar: $("lessonBar"), backBtn: $("backBtn"), lessonCategory: $("lessonCategory"), lessonTitle: $("lessonTitle"),
-    lessonStep: $("lessonStep"), lessonBarFill: $("lessonBarFill"), notesToggle: $("notesToggle"), lessonNotes: $("lessonNotes"),
-    notesObjectives: $("notesObjectives"), notesText: $("notesText"), notesVocab: $("notesVocab"), vocabCount: $("vocabCount"),
-    // chat
-    chat: $("chat"), micBtn: $("micBtn"), textForm: $("textForm"), textInput: $("textInput"),
-    live: $("liveTranscript"), status: $("status"), support: $("support"),
-    // settings
-    settings: $("settings"), settingsToggle: $("settingsToggle"),
-    personality: $("personality"), mode: $("mode"), level: $("level"), recLang: $("recLang"),
-    voice: $("voice"), rate: $("rate"), rateValue: $("rateValue"),
-    ttsEngine: $("ttsEngine"), engineNote: $("engineNote"), previewVoice: $("previewVoice"),
-    autoSpeak: $("autoSpeak"), handsFree: $("handsFree"), resetProgress: $("resetProgress"),
+    top: document.querySelector(".top"),
+    navLessons: $("navLessons"), navFree: $("navFree"),
+    themeBtn: $("themeBtn"), settingsBtn: $("settingsBtn"), logoutBtn: $("logoutBtn"),
+    programView: $("programView"), talkView: $("talkView"),
+    nextWord: $("nextWord"), nextKicker: $("nextKicker"), nextTitle: $("nextTitle"), nextDesc: $("nextDesc"),
+    startNext: $("startNext"), retryLoad: $("retryLoad"), ruler: $("ruler"), rulerText: $("rulerText"), board: $("board"),
+    backBtn: $("backBtn"), talkKicker: $("talkKicker"), talkTitle: $("talkTitle"), qticks: $("qticks"),
+    freeControls: $("freeControls"), topic: $("topic"), notesBtn: $("notesBtn"),
+    script: $("script"), notes: $("notes"), notesClose: $("notesClose"),
+    words: $("words"), wordCount: $("wordCount"), goals: $("goals"), background: $("background"),
+    strip: $("strip"), trace: $("trace"), stripLabel: $("stripLabel"), stripMeta: $("stripMeta"),
+    handsFree: $("handsFree"), typeBtn: $("typeBtn"), typeForm: $("typeForm"), typeInput: $("typeInput"), status: $("status"),
+    settings: $("settings"), ttsEngine: $("ttsEngine"), engineLabel: $("engineLabel"), engineNote: $("engineNote"),
+    voice: $("voice"), previewVoice: $("previewVoice"), rate: $("rate"), rateValue: $("rateValue"),
+    autoSpeak: $("autoSpeak"), resetProgress: $("resetProgress"),
   };
 
   const SETTINGS_KEY = "epb-settings";
   const PROGRESS_KEY = "epb-progress";
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const THEME_KEY = "epb-theme";
+  const PARTNERS = { teacher: "Emma", friend: "Jake", interviewer: "Sarah" };
   const synth = window.speechSynthesis;
 
   const state = {
-    view: "program",     // "program" | "lesson" | "free"
-    curriculum: null,    // {stages, levels, lessons}
-    history: [],         // [{role, content}] of the current conversation
-    lesson: null,        // {data, step, total, corrections, used:Set, finished}
-    busy: false,
+    view: "program",       // "program" | "lesson" | "free"
+    curriculum: null,      // {stages, levels, lessons}
+    history: [],           // [{role, content}] of the current conversation
+    lesson: null,          // {data, step, total, corrections, used:Set, finished}
+    busy: null,            // null | "writing" | "thinking"
     listening: false,
     speaking: false,
-    recognition: null,
+    sttOk: true,           // false when the server has no Groq key
+    lastFailed: null,      // text whose reply failed, for "Send again"
   };
 
   /* ================= Storage ================= */
 
   function loadJson(key) {
-    try { return JSON.parse(localStorage.getItem(key) || "{}"); } catch { return {}; }
+    try { return JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch { return {}; }
   }
+  const saved = loadJson(SETTINGS_KEY);
 
-  function loadSettings() {
-    const saved = loadJson(SETTINGS_KEY);
-    for (const key of ["personality", "mode", "level", "recLang", "rate"]) {
-      if (saved[key] != null) els[key].value = saved[key];
-    }
+  const radioValue = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value;
+  const setRadio = (name, value) => {
+    const input = document.querySelector(`input[name="${name}"][value="${value}"]`);
+    if (input) input.checked = true;
+  };
+
+  function applySaved() {
+    if (saved.level) setRadio("level", saved.level);
+    if (saved.partner) setRadio("partner", saved.partner);
+    if (saved.topic) els.topic.value = saved.topic;
+    if (saved.rate) els.rate.value = saved.rate;
     if (saved.autoSpeak != null) els.autoSpeak.checked = saved.autoSpeak;
     if (saved.handsFree != null) els.handsFree.checked = saved.handsFree;
-    return saved;
   }
 
   function saveSettings() {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      personality: els.personality.value, mode: els.mode.value, level: els.level.value,
-      recLang: els.recLang.value, rate: els.rate.value,
-      ttsEngine: els.ttsEngine.value, voices: voiceChoice,
+      level: radioValue("level"), partner: radioValue("partner"), topic: els.topic.value,
+      rate: els.rate.value, ttsEngine: els.ttsEngine.value, voices: voiceChoice,
       autoSpeak: els.autoSpeak.checked, handsFree: els.handsFree.checked,
     }));
   }
@@ -81,8 +86,38 @@
     localStorage.setItem(PROGRESS_KEY, JSON.stringify(p));
   }
 
-  const savedSettings = loadSettings();
-  els.rateValue.textContent = Number(els.rate.value).toFixed(1);
+  applySaved();
+
+  /* ================= Theme ================= */
+
+  const systemNight = window.matchMedia("(prefers-color-scheme: dark)");
+
+  function effectiveTheme() {
+    const t = document.documentElement.dataset.theme;
+    return t === "day" || t === "night" ? t : (systemNight.matches ? "night" : "day");
+  }
+
+  function setTheme(choice) {
+    if (choice === "day" || choice === "night") {
+      document.documentElement.dataset.theme = choice;
+      localStorage.setItem(THEME_KEY, choice);
+    } else {
+      delete document.documentElement.dataset.theme;
+      localStorage.removeItem(THEME_KEY);
+    }
+    syncThemeUi();
+  }
+
+  function syncThemeUi() {
+    const stored = localStorage.getItem(THEME_KEY);
+    setRadio("theme", stored === "day" || stored === "night" ? stored : "system");
+    els.themeBtn.textContent = effectiveTheme() === "night" ? "Day colours" : "Night colours";
+    traceColors = null;
+  }
+
+  els.themeBtn.addEventListener("click", () => setTheme(effectiveTheme() === "night" ? "day" : "night"));
+  document.querySelectorAll('input[name="theme"]').forEach((r) => r.addEventListener("change", () => setTheme(r.value)));
+  systemNight.addEventListener("change", syncThemeUi);
 
   /* ================= API ================= */
 
@@ -92,69 +127,71 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const detail = typeof data.detail === "string" ? data.detail : `Server error (${res.status})`;
-      throw new Error(detail);
+    if (res.status === 401) {
+      location.href = "/login";
+      throw new Error("Please log in again.");
     }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : `Server error (${res.status})`);
     return data;
   }
 
   /* ================= Text-to-Speech ================= */
   /*
-   * Engines: "browser" (speechSynthesis) or a local neural engine served by the backend
-   * ("kokoro" = Kokoro 1.0, "supertonic" = Supertonic 3) via POST /api/tts.
+   * "browser" uses speechSynthesis. "kokoro" (Kokoro 1.0) and "supertonic" (Supertonic 3)
+   * run on the backend via POST /api/tts; they are only installed in the desktop app.
    */
 
-  const ttsEngines = {};  // id -> {name, available, reason, voices: [{id, label}], default_voice}
-  const voiceChoice = { ...(savedSettings.voices || {}) };  // chosen voice per engine
-  if (savedSettings.voice && !voiceChoice.browser) voiceChoice.browser = savedSettings.voice;
-  let speechToken = 0;    // increases on every new/stopped utterance, cancels older ones
+  const ttsEngines = {};
+  const voiceChoice = { ...(saved.voices || {}) };
+  let speechToken = 0;
   let currentAudio = null;
 
   const currentEngine = () => els.ttsEngine.value || "browser";
 
   async function loadTtsEngines() {
+    let installed = 0;
     try {
       const data = await api("/api/tts/voices");
       for (const e of data.engines) {
+        if (!e.installed) continue;
+        installed += 1;
         ttsEngines[e.id] = e;
-        const opt = new Option(e.available ? `${e.name} (neural, runs locally)` : `${e.name} (unavailable)`, e.id);
+        const opt = new Option(e.available ? `${e.name} (natural voice)` : `${e.name} (not ready)`, e.id);
         opt.disabled = !e.available;
         if (!e.available) opt.title = e.reason;
         els.ttsEngine.add(opt);
       }
-    } catch {
-      /* neural voices are optional */
-    }
-    const wanted = savedSettings.ttsEngine;
-    if (wanted && ttsEngines[wanted]?.available) els.ttsEngine.value = wanted;
+    } catch { /* natural voices are optional */ }
+    const showEngines = installed > 0;
+    els.ttsEngine.hidden = !showEngines;
+    els.engineLabel.hidden = !showEngines;
+    if (saved.ttsEngine && ttsEngines[saved.ttsEngine]?.available) els.ttsEngine.value = saved.ttsEngine;
     populateVoices();
   }
 
   function populateVoices() {
     const engine = currentEngine();
+    els.voice.innerHTML = "";
     if (engine !== "browser") {
       const e = ttsEngines[engine];
-      els.engineNote.textContent = "Natural neural voice running on your computer. The first sentence takes a moment while the model loads.";
-      els.voice.innerHTML = "";
+      els.engineNote.textContent = "A natural voice made on this computer. The first sentence takes a few seconds while it loads.";
       for (const v of e.voices) els.voice.add(new Option(v.label, v.id));
       els.voice.value = e.voices.some((v) => v.id === voiceChoice[engine]) ? voiceChoice[engine] : e.default_voice;
       return;
     }
-    els.engineNote.textContent = "Uses the voices installed in your browser / operating system.";
+    els.engineNote.textContent = els.ttsEngine.hidden
+      ? "Uses the voices built into this device. In Microsoft Edge, the voices marked “Natural” sound best."
+      : "Uses the voices built into this device.";
     if (!synth) {
-      els.voice.innerHTML = "";
-      els.voice.add(new Option("Not supported in this browser", ""));
+      els.voice.add(new Option("This browser can't read aloud", ""));
       return;
     }
     const voices = synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en"));
     if (!voices.length) {
-      els.voice.innerHTML = "";
-      els.voice.add(new Option("Browser default", ""));
+      els.voice.add(new Option("Device default", ""));
       return;
     }
-    els.voice.innerHTML = "";
     for (const v of voices) els.voice.add(new Option(`${v.name} (${v.lang})`, v.name));
     const preferred =
       voices.find((v) => v.name === voiceChoice.browser) ||
@@ -165,13 +202,12 @@
   }
 
   // Split text into sentence groups so neural audio can start after the first sentence.
-  // Only split at punctuation followed by a space, so numbers like 1.5 stay intact.
   function splitForSpeech(text) {
     const sentences = text.split(/(?<=[.!?]["'”)\]]?)\s+/).map((t) => t.trim()).filter(Boolean);
     const chunks = [];
     let current = "";
     for (const sentence of sentences) {
-      const limit = chunks.length === 0 ? 120 : 280;  // keep the first chunk short
+      const limit = chunks.length === 0 ? 120 : 280;
       if (current && (current + " " + sentence).length > limit) {
         chunks.push(current);
         current = sentence;
@@ -191,7 +227,7 @@
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      throw new Error(typeof data.detail === "string" ? data.detail : `TTS error ${res.status}`);
+      throw new Error(typeof data.detail === "string" ? data.detail : `voice error ${res.status}`);
     }
     return res.blob();
   }
@@ -212,50 +248,47 @@
     });
   }
 
-  function speakBrowser(text, finish) {
+  function speakBrowser(text, rate, finish) {
     if (!synth) return finish();
     const utter = new SpeechSynthesisUtterance(text);
-    const voice = currentEngine() === "browser" ? synth.getVoices().find((v) => v.name === els.voice.value) : null;
+    const voice = synth.getVoices().find((v) => v.name === (currentEngine() === "browser" ? els.voice.value : voiceChoice.browser));
     utter.voice = voice || null;
     utter.lang = voice ? voice.lang : "en-US";
-    utter.rate = Number(els.rate.value);
+    utter.rate = rate;
     utter.onend = finish;
     utter.onerror = finish;
     synth.speak(utter);
   }
 
-  async function speakNeural(text, token, finish) {
+  async function speakNeural(text, rate, token, finish) {
     const engine = currentEngine();
     const voice = els.voice.value;
-    const speed = Number(els.rate.value);
     const chunks = splitForSpeech(text);
     const request = (t) => {
-      const p = fetchSpeech(engine, voice, t, speed);
-      p.catch(() => {});  // handled where awaited; avoids unhandled-rejection noise if interrupted
+      const p = fetchSpeech(engine, voice, t, rate);
+      p.catch(() => {});
       return p;
     };
-    setStatus("Preparing voice…");
     let pending = request(chunks[0]);
     let index = 0;
     try {
       for (; index < chunks.length; index++) {
         const blob = await pending;
         if (token !== speechToken) return;
-        if (index + 1 < chunks.length) pending = request(chunks[index + 1]);  // prefetch next part
-        if (index === 0) setStatus("Speaking… press the microphone to interrupt and answer.");
+        if (index + 1 < chunks.length) pending = request(chunks[index + 1]);
         await playBlob(blob, token);
         if (token !== speechToken) return;
       }
       finish();
     } catch (err) {
       if (token !== speechToken) return;
-      console.warn("Neural TTS failed:", err);
-      setStatus(`${ttsEngines[engine]?.name || engine} failed (${err.message}). Using the browser voice instead.`);
-      speakBrowser(chunks.slice(index).join(" "), finish);
+      console.warn("Neural voice failed:", err);
+      announce(`${ttsEngines[engine]?.name || engine} failed, so the device voice is reading instead.`);
+      speakBrowser(chunks.slice(index).join(" "), rate, finish);
     }
   }
 
-  function speak(text, onDone, { force = false } = {}) {
+  function speak(text, onDone, { force = false, rate = Number(els.rate.value) } = {}) {
     stopSpeaking();
     if ((!els.autoSpeak.checked && !force) || !text) {
       onDone && onDone();
@@ -263,16 +296,15 @@
     }
     const token = ++speechToken;
     const finish = () => {
-      if (token !== speechToken) return;  // interrupted by a newer action
+      if (token !== speechToken) return;
       state.speaking = false;
-      updateUi();
-      if (!state.listening && !state.busy) setStatus(idleStatus());
+      renderStrip();
       onDone && onDone();
     };
     state.speaking = true;
-    updateUi();
-    if (currentEngine() === "browser") speakBrowser(text, finish);
-    else speakNeural(text, token, finish);
+    renderStrip();
+    if (currentEngine() === "browser") speakBrowser(text, rate, finish);
+    else speakNeural(text, rate, token, finish);
   }
 
   function stopSpeaking() {
@@ -280,174 +312,460 @@
     if (synth) synth.cancel();
     if (currentAudio) currentAudio.pause();
     currentAudio = null;
-    state.speaking = false;
+    if (state.speaking) {
+      state.speaking = false;
+      renderStrip();
+    }
   }
 
-  els.ttsEngine.addEventListener("change", () => {
-    stopSpeaking();
-    updateUi();
-    populateVoices();
-    saveSettings();
-  });
-  els.voice.addEventListener("change", () => {
-    voiceChoice[currentEngine()] = els.voice.value;
-  });
+  els.ttsEngine.addEventListener("change", () => { stopSpeaking(); populateVoices(); saveSettings(); });
+  els.voice.addEventListener("change", () => { voiceChoice[currentEngine()] = els.voice.value; saveSettings(); });
   els.previewVoice.addEventListener("click", () => {
-    speak("Hi! I'm your English practice partner. Shall we start today's lesson?", null, { force: true });
+    speak(`Hi, I'm ${partnerName()}. Shall we start today's lesson?`, null, { force: true });
   });
 
-  // After the bot speaks, open the microphone again in hands-free mode
-  const afterBotSpeaks = () => {
+  // After the partner speaks, hands-free mode opens the microphone again
+  const afterPartnerSpeaks = () => {
     if (els.handsFree.checked && canTalk()) startListening();
   };
 
-  /* ================= Speech-to-Text ================= */
+  /* ================= Recording (Speech-to-Text) ================= */
 
-  function startListening() {
-    if (!SpeechRecognition || state.listening || !canTalk()) return;
-    stopSpeaking(); // never listen while the bot talks (prevents echo)
+  const SILENCE_STOP_MS = 1400;   // stop this long after the learner goes quiet
+  const NO_SPEECH_STOP_MS = 8000; // give up if nothing is said
+  const MAX_ANSWER_MS = 60000;
 
-    const rec = new SpeechRecognition();
-    rec.lang = els.recLang.value;
-    rec.continuous = false;      // stops automatically when the user pauses
-    rec.interimResults = true;   // show words live while speaking
-    rec.maxAlternatives = 1;
+  const rec = {
+    stream: null, recorder: null, ctx: null, source: null, analyser: null, buffer: null,
+    chunks: [], raf: 0, startedAt: 0, lastVoiceAt: 0, heard: false, cancelled: false,
+    floor: 0, floorSamples: 0, levels: [], lastPush: 0, shownSecond: -1,
+  };
 
-    let finalText = "";
-    let errorCode = null;
-
-    rec.onstart = () => {
-      state.listening = true;
-      setStatus("Listening… speak now. Press the button again to stop.");
-      updateUi();
-    };
-    rec.onresult = (event) => {
-      let interim = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const transcript = event.results[i][0].transcript;
-        if (event.results[i].isFinal) finalText += transcript + " ";
-        else interim += transcript;
-      }
-      els.live.textContent = (finalText + interim).trim();
-    };
-    rec.onerror = (event) => { errorCode = event.error; };
-    rec.onend = () => {
-      state.listening = false;
-      state.recognition = null;
-      const text = finalText.trim() || els.live.textContent.trim();
-      els.live.textContent = "";
-      updateUi();
-      if (text) sendMessage(text);
-      else setStatus(errorCode ? recognitionErrorMessage(errorCode) : "I didn't catch anything. Press the microphone and try again.");
-    };
-
-    state.recognition = rec;
-    try {
-      rec.start();
-    } catch (err) {
-      state.recognition = null;
-      setStatus("Could not start the microphone: " + err.message);
+  function pickMime() {
+    if (!window.MediaRecorder) return null;
+    for (const type of ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]) {
+      if (MediaRecorder.isTypeSupported(type)) return type;
     }
+    return "";
   }
 
-  function stopListening() {
-    if (state.recognition) state.recognition.stop();
+  async function startListening() {
+    if (state.listening || !canTalk() || !state.sttOk) return;
+    if (!navigator.mediaDevices?.getUserMedia || pickMime() === null) {
+      showStripMessage("This browser can't record audio.", "Type your answer instead.");
+      openTyping();
+      return;
+    }
+    stopSpeaking();
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+    } catch (err) {
+      const blocked = err && (err.name === "NotAllowedError" || err.name === "SecurityError");
+      showStripMessage(
+        blocked ? "The microphone is blocked." : "No microphone was found.",
+        blocked ? "Allow it from the lock icon in the address bar, then tap again." : "Plug one in, or type your answer instead.",
+      );
+      return;
+    }
+    if (!canTalk()) { stream.getTracks().forEach((t) => t.stop()); return; }
+
+    const mime = pickMime();
+    rec.stream = stream;
+    rec.recorder = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 48000 } : undefined);
+    rec.chunks = [];
+    rec.cancelled = false;
+    rec.recorder.ondataavailable = (e) => { if (e.data && e.data.size) rec.chunks.push(e.data); };
+    rec.recorder.onstop = onRecordingStopped;
+
+    try {
+      rec.ctx = rec.ctx || new (window.AudioContext || window.webkitAudioContext)();
+      if (rec.ctx.state === "suspended") await rec.ctx.resume();
+      rec.source = rec.ctx.createMediaStreamSource(stream);
+      rec.analyser = rec.ctx.createAnalyser();
+      rec.analyser.fftSize = 1024;
+      rec.buffer = new Float32Array(rec.analyser.fftSize);
+      rec.source.connect(rec.analyser);
+    } catch {
+      rec.analyser = null; // recording still works, only the trace and auto-stop are missing
+    }
+
+    rec.startedAt = performance.now();
+    rec.lastVoiceAt = rec.startedAt;
+    rec.heard = !rec.analyser; // without levels we can't tell, so trust the learner
+    rec.floor = 0;
+    rec.floorSamples = 0;
+    rec.levels = [];
+    rec.lastPush = 0;
+    rec.shownSecond = -1;
+    rec.recorder.start(250);
+
+    state.listening = true;
+    renderStrip();
+    announce("Listening.");
+    sizeTrace();
+    rec.raf = requestAnimationFrame(listenLoop);
+  }
+
+  function listenLoop(now) {
+    if (!state.listening) return;
+    const elapsed = now - rec.startedAt;
+    if (rec.analyser) {
+      rec.analyser.getFloatTimeDomainData(rec.buffer);
+      let sum = 0;
+      for (let i = 0; i < rec.buffer.length; i++) sum += rec.buffer[i] * rec.buffer[i];
+      const rms = Math.sqrt(sum / rec.buffer.length);
+
+      if (elapsed < 350) { // learn the room's background level first
+        rec.floor = (rec.floor * rec.floorSamples + rms) / (rec.floorSamples + 1);
+        rec.floorSamples++;
+      }
+      const threshold = Math.max(0.012, rec.floor * 2.6);
+      if (elapsed >= 350 && rms > threshold) {
+        rec.heard = true;
+        rec.lastVoiceAt = now;
+      }
+      if (now - rec.lastPush > 45) {
+        rec.levels.push({ v: rms, t: elapsed });
+        rec.lastPush = now;
+        if (rec.levels.length > 600) rec.levels.shift();
+      }
+      drawTrace(elapsed);
+
+      if (rec.heard && now - rec.lastVoiceAt > SILENCE_STOP_MS) return finishListening();
+      if (!rec.heard && elapsed > NO_SPEECH_STOP_MS) return finishListening();
+    }
+    if (elapsed > MAX_ANSWER_MS) return finishListening();
+
+    const second = Math.floor(elapsed / 1000);
+    if (second !== rec.shownSecond) {
+      rec.shownSecond = second;
+      els.stripLabel.textContent = `Listening · ${formatTime(second)}`;
+    }
+    rec.raf = requestAnimationFrame(listenLoop);
+  }
+
+  function formatTime(seconds) {
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  }
+
+  function releaseMic() {
+    cancelAnimationFrame(rec.raf);
+    try { rec.source && rec.source.disconnect(); } catch { /* already gone */ }
+    rec.source = null;
+    if (rec.stream) rec.stream.getTracks().forEach((t) => t.stop());
+    rec.stream = null;
+  }
+
+  function finishListening() {
+    if (!state.listening) return;
+    state.listening = false;
+    releaseMic();
+    if (rec.recorder && rec.recorder.state !== "inactive") rec.recorder.stop();
+    renderStrip();
   }
 
   function cancelListening() {
-    if (state.recognition) {
-      state.recognition.onend = null;
-      state.recognition.abort();
-      state.recognition = null;
-    }
-    state.listening = false;
-    els.live.textContent = "";
+    if (!state.listening) return;
+    rec.cancelled = true;
+    finishListening();
+    announce("Stopped listening.");
   }
 
-  function recognitionErrorMessage(code) {
-    switch (code) {
-      case "not-allowed":
-      case "service-not-allowed":
-        return "Microphone access was blocked. Allow the microphone in your browser's site settings.";
-      case "no-speech": return "No speech detected. Press the microphone and try again.";
-      case "audio-capture": return "No microphone was found. Check that one is connected.";
-      case "network": return "Speech recognition needs an internet connection (the browser uses an online service).";
-      case "aborted": return "Listening stopped.";
-      default: return "Speech recognition error: " + code;
+  async function onRecordingStopped() {
+    const recorder = rec.recorder;
+    rec.recorder = null;
+    if (rec.cancelled) return;
+    if (!rec.heard) {
+      showStripMessage("I didn't hear anything.", "Tap and try again, a little closer to the microphone.");
+      return;
     }
+    const blob = new Blob(rec.chunks, { type: (recorder && recorder.mimeType) || "audio/webm" });
+    rec.chunks = [];
+    if (blob.size < 1200) {
+      showStripMessage("That was too short to hear.", "Tap and say your whole answer.");
+      return;
+    }
+    await transcribeAndSend(blob);
   }
 
-  /* ================= Chat rendering ================= */
+  async function transcribeAndSend(blob) {
+    setBusy("writing");
+    let text = "";
+    try {
+      const res = await fetch("/api/stt", { method: "POST", headers: { "Content-Type": blob.type }, body: blob });
+      if (res.status === 401) { location.href = "/login"; return; }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : `error ${res.status}`);
+      text = (data.text || "").trim();
+    } catch (err) {
+      setBusy(null);
+      showStripMessage("I couldn't write that down.", `${err.message} Tap to try again.`);
+      return;
+    }
+    setBusy(null);
+    if (!text) {
+      showStripMessage("I couldn't make out any words.", "Tap and try again.");
+      return;
+    }
+    sendMessage(text);
+  }
 
-  function addMessage(role, text, { correction = "", question = "", questionLabel = "", error = false, speakText = "" } = {}) {
-    if (role !== "user") clearTyping();
-    const wrap = document.createElement("div");
-    wrap.className = `msg ${role === "user" ? "user" : "bot"}${error ? " error" : ""}`;
+  /* ---------- the voice trace on the strip ---------- */
 
-    const bubble = document.createElement("div");
-    bubble.className = "bubble";
-    bubble.textContent = text;
-    if (question) {
-      const q = document.createElement("div");
-      q.className = "question";
-      if (questionLabel) {
-        const label = document.createElement("span");
-        label.className = "qnum";
-        label.textContent = questionLabel;
-        q.appendChild(label);
+  let traceColors = null;
+
+  function sizeTrace() {
+    const rect = els.strip.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    els.trace.width = Math.round(rect.width * dpr);
+    els.trace.height = Math.round(rect.height * dpr);
+  }
+
+  function drawTrace(elapsed) {
+    const c = els.trace;
+    const g = c.getContext("2d");
+    if (!g || !c.width) return;
+    if (!traceColors) {
+      const css = getComputedStyle(document.documentElement);
+      traceColors = { wall: css.getPropertyValue("--wall").trim() || "#cfe2d6" };
+    }
+    const dpr = c.width / Math.max(1, els.strip.clientWidth);
+    const w = c.width, h = c.height;
+    const step = 4 * dpr;            // one bar per level sample
+    const barW = 2.4 * dpr;
+    const msPerPx = 45 / step;        // samples arrive every ~45 ms
+    g.clearRect(0, 0, w, h);
+
+    // bars: newest on the right, older ones move left
+    g.fillStyle = traceColors.wall;
+    g.globalAlpha = 0.38;
+    const mid = h * 0.5;
+    for (let i = rec.levels.length - 1, x = w - step; i >= 0 && x > -step; i--, x -= step) {
+      const amp = Math.min(1, rec.levels[i].v * 9);
+      const bh = Math.max(2 * dpr, amp * h * 0.72);
+      g.fillRect(x, mid - bh / 2, barW, bh);
+    }
+
+    // a mark for every second along the bottom edge, like a tape measure
+    g.globalAlpha = 0.85;
+    g.font = `${11 * dpr}px "Atkinson Hyperlegible Next", sans-serif`;
+    g.textAlign = "center";
+    const firstSecond = Math.max(1, Math.ceil((elapsed - w * msPerPx) / 1000));
+    for (let s = firstSecond; s * 1000 <= elapsed; s++) {
+      const x = w - step - (elapsed - s * 1000) / msPerPx;
+      g.fillRect(x - dpr / 2, h - 10 * dpr, dpr, 10 * dpr);
+      if (s % 5 === 0) g.fillText(`${s}s`, x, h - 13 * dpr);
+    }
+    g.globalAlpha = 1;
+  }
+
+  /* ================= Word-level correction marks ================= */
+
+  const normWord = (w) => w.toLowerCase().replace(/[^a-z0-9']/g, "");
+
+  // Longest-common-subsequence diff of two word lists: equal / deleted / inserted words
+  function diffWords(fromText, toText) {
+    const a = fromText.trim().split(/\s+/).filter(Boolean);
+    const b = toText.trim().split(/\s+/).filter(Boolean);
+    const an = a.map(normWord), bn = b.map(normWord);
+    const n = a.length, m = b.length;
+    const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) {
+      for (let j = m - 1; j >= 0; j--) {
+        dp[i][j] = an[i] && an[i] === bn[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
       }
-      q.appendChild(document.createTextNode(question));
-      bubble.appendChild(q);
     }
-    wrap.appendChild(bubble);
-
-    if (correction) {
-      const fix = document.createElement("div");
-      fix.className = "correction";
-      const title = document.createElement("strong");
-      title.textContent = "Correction";
-      fix.append(title, document.createTextNode(correction));
-      wrap.appendChild(fix);
+    const ops = [];
+    let i = 0, j = 0;
+    while (i < n || j < m) {
+      if (i < n && j < m && an[i] && an[i] === bn[j]) { ops.push(["eq", b[j]]); i++; j++; }
+      else if (j < m && (i >= n || dp[i][j + 1] >= dp[i + 1][j])) { ops.push(["ins", b[j]]); j++; }
+      else { ops.push(["del", a[i]]); i++; }
     }
-
-    if (role !== "user" && !error && synth) {
-      const meta = document.createElement("div");
-      meta.className = "meta";
-      const replay = document.createElement("button");
-      replay.type = "button";
-      replay.textContent = "▶ Listen again";
-      replay.addEventListener("click", () => speak(speakText || [text, question].filter(Boolean).join(" "), null, { force: true }));
-      meta.appendChild(replay);
-      wrap.appendChild(meta);
-    }
-
-    els.chat.appendChild(wrap);
-    els.chat.scrollTop = els.chat.scrollHeight;
-    return wrap;
+    const same = ops.filter((o) => o[0] === "eq").length;
+    return { ops, mostlyRewritten: n > 0 && same / n < 0.35 };
   }
 
-  function showTyping() {
-    const typing = addMessage("bot", "…", { error: true });
-    typing.className = "msg bot typing";
-    state.typing = typing;
-    return typing;
+  function correctionBlock(original, res) {
+    const corrected = (res.corrected || "").trim();
+    const why = (res.explanation || "").trim();
+    const legacy = (res.correction || "").trim();
+    if (!corrected && !why && !legacy) return null;
+
+    const box = document.createElement("div");
+    box.className = "fix";
+    const label = document.createElement("p");
+    label.className = "fix-label";
+    const line = document.createElement("p");
+    line.className = "fix-line";
+
+    if (corrected) {
+      const { ops, mostlyRewritten } = diffWords(original, corrected);
+      if (mostlyRewritten) {
+        label.textContent = "A better way to say it";
+        line.textContent = corrected;
+      } else {
+        label.textContent = "Your sentence, corrected";
+        ops.forEach(([kind, word], index) => {
+          if (index) line.append(" ");
+          if (kind === "eq") line.append(word);
+          else {
+            const mark = document.createElement(kind === "del" ? "del" : "ins");
+            mark.textContent = word;
+            line.append(mark);
+          }
+        });
+      }
+      box.append(label, line);
+      if (why) {
+        const p = document.createElement("p");
+        p.className = "fix-why";
+        p.textContent = why;
+        box.append(p);
+      }
+    } else {
+      label.textContent = "Correction";
+      line.textContent = legacy || why;
+      box.append(label, line);
+    }
+    return box;
   }
 
-  function clearTyping() {
-    if (state.typing) state.typing.remove();
-    state.typing = null;
+  /* ================= The script (conversation) ================= */
+
+  function partnerKey() {
+    const p = radioValue("partner") || "teacher";
+    return state.view === "lesson" && p === "interviewer" ? "teacher" : p;
+  }
+  const partnerName = () => PARTNERS[partnerKey()] || "Emma";
+
+  function turnShell(kind, who) {
+    const li = document.createElement("li");
+    li.className = `turn turn-${kind}`;
+    const name = document.createElement("span");
+    name.className = "who";
+    name.textContent = who;
+    const said = document.createElement("div");
+    said.className = "said";
+    li.append(name, said);
+    return { li, said };
   }
 
-  /* ================= Program view ================= */
+  function scrollToEnd() {
+    els.script.scrollTop = els.script.scrollHeight;
+  }
+
+  function addPartnerTurn(text, { question = "", questionLabel = "", speakText = "" } = {}) {
+    clearPending();
+    els.script.querySelectorAll(".turn-partner").forEach((t) => t.classList.add("is-past"));
+    const { li, said } = turnShell("partner", partnerName());
+    const line = document.createElement("p");
+    line.className = "line";
+    line.textContent = text;
+    said.append(line);
+    if (question) {
+      const ask = document.createElement("p");
+      ask.className = "ask";
+      if (questionLabel) {
+        const n = document.createElement("span");
+        n.className = "ask-n";
+        n.textContent = questionLabel;
+        ask.append(n);
+      }
+      ask.append(question);
+      said.append(ask);
+    }
+    const spoken = speakText || [text, question].filter(Boolean).join(" ");
+    const tools = document.createElement("div");
+    tools.className = "turn-tools";
+    const again = toolButton("Hear it again", () => speak(spoken, null, { force: true }));
+    const slower = toolButton("Slower", () => speak(spoken, null, { force: true, rate: Math.max(0.6, Number(els.rate.value) * 0.75) }));
+    tools.append(again, slower);
+    said.append(tools);
+    els.script.append(li);
+    scrollToEnd();
+    return li;
+  }
+
+  function toolButton(label, onClick) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn-text";
+    b.textContent = label;
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  function addYouTurn(text) {
+    const { li, said } = turnShell("you", "You");
+    const line = document.createElement("p");
+    line.className = "line";
+    line.textContent = text;
+    said.append(line);
+    els.script.append(li);
+    scrollToEnd();
+    return li;
+  }
+
+  function addPending() {
+    clearPending();
+    const { li, said } = turnShell("partner", partnerName());
+    li.classList.add("is-pending");
+    const line = document.createElement("p");
+    line.className = "line";
+    line.innerHTML = '<span class="sr-only">Thinking</span>';
+    said.append(line);
+    els.script.append(li);
+    scrollToEnd();
+  }
+
+  function clearPending() {
+    els.script.querySelectorAll(".is-pending").forEach((el) => el.remove());
+  }
+
+  function addErrorTurn(message, retryText) {
+    clearPending();
+    const { li, said } = turnShell("error", "");
+    const line = document.createElement("p");
+    line.className = "line";
+    line.textContent = message;
+    said.append(line);
+    if (retryText) {
+      const tools = document.createElement("div");
+      tools.className = "turn-tools";
+      tools.append(toolButton("Send again", () => {
+        li.remove();
+        const lastYou = [...els.script.querySelectorAll(".turn-you")].pop();
+        if (lastYou) lastYou.remove();
+        sendMessage(retryText);
+      }));
+      said.append(tools);
+    }
+    els.script.append(li);
+    scrollToEnd();
+  }
+
+  /* ================= Program board ================= */
 
   function lessonOrder() {
-    const stages = new Map(state.curriculum.stages.map((s, i) => [s.id, i]));
-    return [...state.curriculum.lessons].sort((a, b) => (stages.get(a.stage) - stages.get(b.stage)));
+    const order = new Map(state.curriculum.stages.map((s, i) => [s.id, i]));
+    return [...state.curriculum.lessons].sort((a, b) => order.get(a.stage) - order.get(b.stage));
   }
 
   function nextLesson() {
     const done = progress();
     return lessonOrder().find((l) => !done[l.id]) || null;
+  }
+
+  function stageIndex(lesson) {
+    return state.curriculum.stages.findIndex((s) => s.id === lesson.stage);
+  }
+
+  function levelLabel(level) {
+    return (state.curriculum.levels[level] || level).replace("-", "–");
   }
 
   function renderProgram() {
@@ -457,97 +775,162 @@
     const completed = lessons.filter((l) => done[l.id]).length;
     const next = nextLesson();
 
-    els.overallText.textContent = `${completed} / ${lessons.length} lessons completed`;
-    els.overallBar.style.width = `${(completed / lessons.length) * 100}%`;
-    els.continueBtn.hidden = !next;
-    if (next) els.continueBtn.textContent = completed ? `Continue: ${next.title}` : `Start: ${next.title}`;
+    els.retryLoad.hidden = true;
+    if (next) {
+      const stage = state.curriculum.stages[stageIndex(next)];
+      els.nextKicker.textContent = `${completed ? "Next lesson" : "Your first lesson"} · Stage ${stageIndex(next) + 1}: ${stage.title} · ${levelLabel(stage.level)}`;
+      els.nextTitle.textContent = next.title;
+      els.nextDesc.textContent = next.description;
+      els.nextWord.textContent = next.category;
+      els.startNext.hidden = false;
+      els.startNext.textContent = completed ? "Continue with this lesson" : "Start the first lesson";
+    } else {
+      els.nextKicker.textContent = `All ${lessons.length} lessons done`;
+      els.nextTitle.textContent = "You finished the whole board";
+      els.nextDesc.textContent = "Pick any lesson below to practise it again, or switch to free talk.";
+      els.nextWord.textContent = "Again";
+      els.startNext.hidden = true;
+    }
 
-    els.stages.innerHTML = "";
+    // measuring stick
+    els.ruler.innerHTML = "";
+    let lastStage = null;
+    lessons.forEach((lesson) => {
+      const li = document.createElement("li");
+      if (lesson.stage !== lastStage) {
+        li.classList.add("stage-start");
+        const n = document.createElement("span");
+        n.className = "stage-n";
+        n.setAttribute("aria-hidden", "true");
+        n.textContent = String(stageIndex(lesson) + 1);
+        li.append(n);
+        lastStage = lesson.stage;
+      }
+      if (done[lesson.id]) li.classList.add("done");
+      else if (next && next.id === lesson.id) li.classList.add("next");
+      const fill = document.createElement("span");
+      fill.className = "fill";
+      const sr = document.createElement("span");
+      sr.className = "sr-only";
+      sr.textContent = `${lesson.title}: ${done[lesson.id] ? "done" : next && next.id === lesson.id ? "next" : "not started"}`;
+      li.append(fill, sr);
+      els.ruler.append(li);
+    });
+    els.ruler.setAttribute("aria-label", `Lessons done: ${completed} of ${lessons.length}`);
+    els.rulerText.textContent = `${completed} of ${lessons.length} lessons done`;
+
+    // the board, stage by stage
+    els.board.innerHTML = "";
     state.curriculum.stages.forEach((stage, index) => {
       const section = document.createElement("section");
       section.className = "stage";
+      section.setAttribute("aria-labelledby", `stage-${stage.id}`);
       const head = document.createElement("div");
       head.className = "stage-head";
+      const no = document.createElement("span");
+      no.className = "stage-no";
+      no.setAttribute("aria-hidden", "true");
+      no.textContent = String(index + 1);
       const h = document.createElement("h3");
-      h.textContent = `Stage ${index + 1}: ${stage.title}`;
-      const lvl = document.createElement("span");
-      lvl.className = "level";
-      lvl.textContent = state.curriculum.levels[stage.level] || stage.level;
+      h.id = `stage-${stage.id}`;
+      h.innerHTML = `<span class="sr-only">Stage ${index + 1}: </span>`;
+      h.append(stage.title);
+      const lvl = document.createElement("p");
+      lvl.className = "stage-level";
+      lvl.textContent = levelLabel(stage.level);
       const desc = document.createElement("p");
+      desc.className = "stage-desc";
       desc.textContent = stage.description;
-      head.append(h, lvl, desc);
+      head.append(no, h, lvl, desc);
 
-      const cards = document.createElement("div");
-      cards.className = "cards";
+      const list = document.createElement("ul");
+      list.className = "planks";
       for (const lesson of lessons.filter((l) => l.stage === stage.id)) {
+        const li = document.createElement("li");
         const card = document.createElement("button");
         card.type = "button";
-        card.className = "card" + (next && next.id === lesson.id ? " next" : "");
-        const tag = document.createElement("span");
-        tag.className = "tag";
-        tag.textContent = lesson.category;
-        const title = document.createElement("h4");
+        const isDone = Boolean(done[lesson.id]);
+        const isNext = !isDone && next && next.id === lesson.id;
+        card.className = "plank" + (isDone ? " is-done" : "") + (isNext ? " is-next" : "");
+        const cat = document.createElement("span");
+        cat.className = "plank-cat";
+        cat.textContent = lesson.category;
+        const title = document.createElement("span");
+        title.className = "plank-title";
         title.textContent = lesson.title;
-        const p = document.createElement("p");
+        const p = document.createElement("span");
+        p.className = "plank-desc";
         p.textContent = lesson.description;
-        const foot = document.createElement("div");
-        foot.className = "card-foot";
+        const foot = document.createElement("span");
+        foot.className = "plank-foot";
         const meta = document.createElement("span");
         meta.textContent = `${lesson.question_count} questions · ${lesson.vocabulary.length} words`;
-        const badge = document.createElement("span");
-        if (done[lesson.id]) { badge.className = "badge done"; badge.textContent = "✓ Completed"; }
-        else if (next && next.id === lesson.id) { badge.className = "badge next"; badge.textContent = "Next up"; }
-        foot.append(meta, badge);
-        card.append(tag, title, p, foot);
+        const st = document.createElement("span");
+        st.className = "state";
+        st.textContent = isDone ? "Done ✓" : isNext ? "Next up" : "";
+        foot.append(meta, st);
+        card.append(cat, title, p, foot);
         card.addEventListener("click", () => startLesson(lesson.id));
-        cards.appendChild(card);
+        li.append(card);
+        list.append(li);
       }
-      section.append(head, cards);
-      els.stages.appendChild(section);
+      section.append(head, list);
+      els.board.append(section);
     });
   }
 
   async function loadCurriculum() {
+    els.nextKicker.textContent = "Loading your lessons…";
+    els.retryLoad.hidden = true;
     try {
       state.curriculum = await api("/api/curriculum");
       renderProgram();
     } catch (err) {
-      els.stages.textContent = "Could not load the program: " + err.message;
+      els.nextKicker.textContent = "The lessons didn't load";
+      els.nextTitle.textContent = "Something went wrong";
+      els.nextDesc.textContent = err.message;
+      els.nextWord.textContent = "Oops";
+      els.retryLoad.hidden = false;
     }
   }
 
   /* ================= Views ================= */
 
   function leaveConversation() {
-    // Ask before abandoning a lesson in progress
     const l = state.lesson;
     if (state.view === "lesson" && l && !l.finished && l.step > 0) {
-      if (!confirm("Leave this lesson? Your answers in it will not be saved.")) return false;
+      if (!confirm("Leave this lesson? The answers you gave in it will not be saved.")) return false;
     }
     cancelListening();
     stopSpeaking();
-    state.busy = false;
+    state.busy = null;
     state.lesson = null;
     state.history = [];
-    els.chat.innerHTML = "";
+    state.lastFailed = null;
+    els.script.innerHTML = "";
     return true;
   }
 
   function setView(view) {
     state.view = view;
     els.programView.hidden = view !== "program";
-    els.chatView.hidden = view === "program";
-    els.lessonBar.hidden = view !== "lesson";
-    if (view !== "lesson") els.lessonNotes.hidden = true;
-    els.tabProgram.classList.toggle("active", view !== "free");
-    els.tabFree.classList.toggle("active", view === "free");
-    updateUi();
+    els.talkView.hidden = view === "program";
+    els.talkView.classList.toggle("is-free", view === "free");
+    els.freeControls.hidden = view !== "free";
+    els.navLessons.toggleAttribute("aria-current", view !== "free");
+    if (view !== "free") els.navLessons.setAttribute("aria-current", "page");
+    els.navFree.toggleAttribute("aria-current", view === "free");
+    if (view === "free") els.navFree.setAttribute("aria-current", "page");
+    closeNotes();
+    renderStrip();
+    if (view !== "program") requestAnimationFrame(sizeTrace);
   }
 
   function showProgram() {
     if (state.view !== "program" && !leaveConversation()) return;
     setView("program");
     renderProgram();
+    window.scrollTo(0, 0);
   }
 
   /* ================= Lessons ================= */
@@ -562,47 +945,60 @@
 
   function renderNotes() {
     const { data, used } = state.lesson;
-    els.notesObjectives.innerHTML = "";
+    els.goals.innerHTML = "";
     for (const o of data.objectives) {
       const li = document.createElement("li");
       li.textContent = o;
-      els.notesObjectives.appendChild(li);
+      els.goals.append(li);
     }
-    els.notesText.textContent = data.notes;
-    els.notesVocab.innerHTML = "";
+    els.background.textContent = data.notes;
+    els.words.innerHTML = "";
     for (const v of data.vocabulary) {
       const li = document.createElement("li");
       if (used.has(v.word)) li.className = "used";
-      const word = document.createElement("span");
-      word.className = "word";
-      word.textContent = v.word;
+      const w = document.createElement("span");
+      w.className = "w";
+      w.textContent = v.word;
+      const meaning = document.createElement("span");
+      meaning.textContent = v.meaning;
       const ex = document.createElement("span");
       ex.className = "ex";
-      ex.textContent = `"${v.example}"`;
-      li.append(word, document.createTextNode(` – ${v.meaning}`), ex);
-      els.notesVocab.appendChild(li);
+      ex.textContent = `“${v.example}”`;
+      li.append(w, meaning, ex);
+      if (used.has(v.word)) {
+        const sr = document.createElement("span");
+        sr.className = "sr-only";
+        sr.textContent = "You used this word.";
+        li.append(sr);
+      }
+      els.words.append(li);
     }
-    els.vocabCount.textContent = `(${used.size}/${data.vocabulary.length} used)`;
+    els.wordCount.textContent = `${used.size} of ${data.vocabulary.length} used`;
   }
 
-  function updateLessonBar() {
+  function renderQuestionTicks() {
     const l = state.lesson;
-    if (!l) return;
-    const current = Math.min(l.step + 1, l.total);
-    els.lessonStep.textContent = l.finished ? `Completed ${l.total}/${l.total}` : `Question ${current} of ${l.total}`;
-    els.lessonBarFill.style.width = `${(l.step / l.total) * 100}%`;
+    els.qticks.innerHTML = "";
+    for (let i = 0; i < l.total; i++) {
+      const li = document.createElement("li");
+      const status = i < l.step || l.finished ? "done" : i === l.step ? "now" : "";
+      if (status) li.className = status;
+      li.innerHTML = `<span class="sr-only">Question ${i + 1}${status === "done" ? ", answered" : status === "now" ? ", current" : ""}</span>`;
+      els.qticks.append(li);
+    }
+    els.qticks.setAttribute("aria-label", l.finished ? `All ${l.total} questions answered` : `Question ${l.step + 1} of ${l.total}`);
   }
 
   function trackVocabulary(text) {
     const l = state.lesson;
-    let newWords = false;
+    let changed = false;
     for (const v of l.data.vocabulary) {
       if (!l.used.has(v.word) && stemRegex(v.word).test(text)) {
         l.used.add(v.word);
-        newWords = true;
+        changed = true;
       }
     }
-    if (newWords) renderNotes();
+    if (changed) renderNotes();
   }
 
   async function startLesson(id) {
@@ -612,37 +1008,30 @@
 
     state.lesson = { data, step: 0, total: data.question_count, corrections: 0, used: new Set(), finished: false };
     state.history = [];
-    els.chat.innerHTML = "";
-    els.lessonCategory.textContent = data.category;
-    els.lessonTitle.textContent = data.title;
-    els.lessonNotes.hidden = true;
-    els.notesToggle.setAttribute("aria-expanded", "false");
-    renderNotes();
-    updateLessonBar();
+    els.script.innerHTML = "";
     setView("lesson");
+    els.talkKicker.textContent = `Stage ${stageIndex(data) + 1} · ${data.category} · with ${partnerName()}`;
+    els.talkTitle.textContent = data.title;
+    renderNotes();
+    renderQuestionTicks();
 
-    state.busy = true;
-    updateUi();
-    const typing = showTyping();
+    setBusy("thinking");
+    addPending();
     try {
-      const res = await api("/api/lesson/start", { lesson_id: id, personality: els.personality.value });
-      typing.remove();
-      state.busy = false;
-      const label = `Question 1 of ${res.total}`;
-      addMessage("bot", res.reply, { question: res.question, questionLabel: label });
-      state.history.push({ role: "assistant", content: `${res.reply} ${res.question}` });
-      updateUi();
-      setStatus(idleStatus());
-      speak(`${res.reply} ${res.question}`, afterBotSpeaks);
+      const res = await api("/api/lesson/start", { lesson_id: id, personality: partnerKey() });
+      if (state.lesson?.data !== data) return;
+      setBusy(null);
+      const spoken = `${res.reply} ${res.question}`;
+      addPartnerTurn(res.reply, { question: res.question, questionLabel: `Question 1 of ${res.total}`, speakText: spoken });
+      state.history.push({ role: "assistant", content: spoken });
+      speak(spoken, afterPartnerSpeaks);
     } catch (err) {
-      typing.remove();
-      state.busy = false;
-      addMessage("bot", "Error: " + err.message, { error: true });
-      updateUi();
+      setBusy(null);
+      addErrorTurn(`The lesson couldn't start: ${err.message}`);
     }
   }
 
-  async function sendLessonMessage(text) {
+  async function sendLessonMessage(text, youTurn) {
     const l = state.lesson;
     trackVocabulary(text);
     const res = await api("/api/lesson/chat", {
@@ -650,28 +1039,31 @@
       step: l.step,
       message: text,
       history: state.history,
-      level: els.level.value,
-      personality: els.personality.value,
+      level: radioValue("level"),
+      personality: partnerKey(),
     });
-    if (state.lesson !== l) return; // user left the lesson while waiting
+    if (state.lesson !== l) return;
 
-    if (res.correction) l.corrections += 1;
+    const fix = correctionBlock(text, res);
+    if (fix) {
+      l.corrections += 1;
+      youTurn.querySelector(".said").append(fix);
+    }
     l.step = res.step;
     l.finished = res.finished;
-    updateLessonBar();
+    renderQuestionTicks();
 
     const label = res.question ? `Question ${res.step + 1} of ${res.total}` : "";
     const replyText = res.finished ? `${res.reply} ${res.closing}` : res.reply;
     const spoken = [replyText, res.question].filter(Boolean).join(" ");
-    addMessage("bot", replyText, { correction: res.correction, question: res.question, questionLabel: label, speakText: spoken });
+    addPartnerTurn(replyText, { question: res.question, questionLabel: label, speakText: spoken });
     state.history.push({ role: "user", content: text }, { role: "assistant", content: spoken });
 
-    state.busy = false;
     if (res.finished) {
       finishLesson(res.summary);
       speak(spoken);
     } else {
-      speak(spoken, afterBotSpeaks);
+      speak(spoken, afterPartnerSpeaks);
     }
   }
 
@@ -683,96 +1075,108 @@
       wordsUsed: l.used.size,
     });
 
-    const card = document.createElement("div");
-    card.className = "complete";
+    const li = document.createElement("li");
+    li.className = "turn-end on-ink";
+    const word = document.createElement("p");
+    word.className = "end-word";
+    word.textContent = "Lesson done";
     const h = document.createElement("h3");
-    h.textContent = `🎉 Lesson complete: ${l.data.title}`;
+    h.className = "sr-only";
+    h.textContent = `Lesson done: ${l.data.title}`;
 
-    const stats = document.createElement("div");
-    stats.className = "stats";
+    const stats = document.createElement("dl");
+    stats.className = "end-stats";
     const stat = (value, label) => {
-      const s = document.createElement("div");
-      s.className = "stat";
-      const b = document.createElement("b");
-      b.textContent = value;
-      s.append(b, document.createTextNode(label));
-      return s;
+      const d = document.createElement("div");
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      dd.textContent = value;
+      d.append(dt, dd);
+      return d;
     };
     stats.append(
-      stat(`${l.total}/${l.total}`, "questions answered"),
-      stat(String(l.corrections), l.corrections === 1 ? "correction" : "corrections"),
-      stat(`${l.used.size}/${l.data.vocabulary.length}`, "key words used"),
+      stat(`${l.total}`, "questions answered"),
+      stat(String(l.corrections), l.corrections === 1 ? "sentence corrected" : "sentences corrected"),
+      stat(`${l.used.size} of ${l.data.vocabulary.length}`, "key words used"),
     );
 
     const p = document.createElement("p");
-    p.className = "summary";
-    p.textContent = summary || "Great work! Review the corrections above and try to use the key words in your next lesson.";
+    p.className = "end-summary";
+    p.textContent = summary || "Look back at the corrections above, and try to use the key words you missed in the next lesson.";
 
     const actions = document.createElement("div");
-    actions.className = "actions";
+    actions.className = "end-actions";
     const next = nextLesson();
     if (next) {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "primary";
-      b.textContent = `Next lesson: ${next.title}`;
+      b.className = "btn-paint";
+      b.textContent = `Next: ${next.title}`;
       b.addEventListener("click", () => startLesson(next.id));
-      actions.appendChild(b);
+      actions.append(b);
     }
     const again = document.createElement("button");
     again.type = "button";
-    again.className = "secondary";
-    again.textContent = "Repeat this lesson";
+    again.className = "btn-line";
+    again.textContent = "Do this lesson again";
     again.addEventListener("click", () => startLesson(l.data.id));
     const back = document.createElement("button");
     back.type = "button";
-    back.className = "ghost";
-    back.textContent = "Back to program";
+    back.className = "btn-line";
+    back.textContent = "Back to all lessons";
     back.addEventListener("click", showProgram);
     actions.append(again, back);
 
-    card.append(h, stats, p, actions);
-    els.chat.appendChild(card);
-    els.chat.scrollTop = els.chat.scrollHeight;
-    updateUi();
-    setStatus("Lesson complete! Choose what to do next.");
+    li.append(word, h, stats, p, actions);
+    els.script.append(li);
+    scrollToEnd();
+    renderStrip();
+    announce("Lesson done.");
   }
 
   /* ================= Free talk ================= */
 
-  async function startFreeTalk({ speakGreeting = true } = {}) {
+  async function startFreeTalk() {
     if (state.view === "lesson" && !leaveConversation()) return;
     cancelListening();
     stopSpeaking();
     state.lesson = null;
     state.history = [];
-    els.chat.innerHTML = "";
+    state.lastFailed = null;
+    els.script.innerHTML = "";
     setView("free");
+    els.talkTitle.textContent = "Free talk";
+    els.talkKicker.textContent = `with ${partnerName()} · ${els.topic.selectedOptions[0].text}`;
+    setBusy("thinking");
+    addPending();
     try {
-      const data = await api("/api/greeting", { mode: els.mode.value, personality: els.personality.value });
+      const data = await api("/api/greeting", { mode: els.topic.value, personality: partnerKey() });
+      if (state.view !== "free") return;
+      setBusy(null);
       state.history.push({ role: "assistant", content: data.reply });
-      addMessage("bot", data.reply);
-      setStatus(idleStatus());
-      if (speakGreeting) speak(data.reply, afterBotSpeaks);
-    } catch {
-      addMessage("bot", "Cannot reach the server. Is it running?", { error: true });
+      addPartnerTurn(data.reply);
+      speak(data.reply, afterPartnerSpeaks);
+    } catch (err) {
+      setBusy(null);
+      addErrorTurn(`Can't reach the server: ${err.message}`);
     }
   }
 
-  async function sendFreeMessage(text) {
-    const history = state.history.slice();
+  async function sendFreeMessage(text, youTurn) {
     const data = await api("/api/chat", {
       message: text,
-      history,
-      mode: els.mode.value,
-      level: els.level.value,
-      personality: els.personality.value,
+      history: state.history.slice(),
+      mode: els.topic.value,
+      level: radioValue("level"),
+      personality: partnerKey(),
     });
     if (state.view !== "free") return;
+    const fix = correctionBlock(text, data);
+    if (fix) youTurn.querySelector(".said").append(fix);
     state.history.push({ role: "user", content: text }, { role: "assistant", content: data.reply });
-    addMessage("bot", data.reply, { correction: data.correction });
-    state.busy = false;
-    speak(data.reply, afterBotSpeaks);
+    addPartnerTurn(data.reply);
+    speak(data.reply, afterPartnerSpeaks);
   }
 
   /* ================= Sending ================= */
@@ -786,129 +1190,206 @@
   async function sendMessage(text) {
     text = text.trim();
     if (!text || !canTalk()) return;
-
-    addMessage("user", text);
-    state.busy = true;
-    updateUi();
-    setStatus("Thinking…");
-    showTyping();
+    const view = state.view;
+    const youTurn = addYouTurn(text);
+    setBusy("thinking");
+    addPending();
     try {
-      if (state.view === "lesson") await sendLessonMessage(text);
-      else await sendFreeMessage(text);
+      if (view === "lesson") await sendLessonMessage(text, youTurn);
+      else await sendFreeMessage(text, youTurn);
+      state.lastFailed = null;
     } catch (err) {
-      addMessage("bot", "Error: " + err.message, { error: true });
-      setStatus("Something went wrong. Check the server window for details.");
+      if (state.view === view) addErrorTurn(`${partnerName()} couldn't answer: ${err.message}`, text);
     } finally {
-      clearTyping();
-      state.busy = false;
-      updateUi();
-      if (!state.speaking && !state.listening && canTalk()) setStatus(idleStatus());
+      clearPending();
+      setBusy(null);
     }
   }
 
-  /* ================= UI ================= */
+  /* ================= Strip (dock) ================= */
 
-  function idleStatus() {
-    if (state.view === "lesson" && state.lesson?.finished) return "Lesson complete! Choose what to do next.";
-    return "Your turn – press the microphone (or Space) to answer.";
+  let stripMessage = null; // a one-off notice shown until the next action
+
+  function setBusy(kind) {
+    state.busy = kind;
+    if (kind) stripMessage = null;
+    renderStrip();
   }
 
-  function setStatus(text) {
-    els.status.textContent = text;
+  function showStripMessage(label, meta) {
+    stripMessage = { label, meta };
+    renderStrip();
+    announce(`${label} ${meta}`);
   }
 
-  function updateUi() {
-    const talk = canTalk();
-    els.micBtn.classList.toggle("listening", state.listening);
-    els.micBtn.disabled = !SpeechRecognition || (!talk && !state.listening);
-    els.micBtn.setAttribute("aria-label", state.listening ? "Stop listening" : "Start speaking");
-    els.textInput.disabled = !talk;
-    if (state.speaking) setStatus("Speaking… press the microphone to interrupt and answer.");
+  function announce(text) {
+    els.status.textContent = "";
+    requestAnimationFrame(() => { els.status.textContent = text; });
   }
 
-  els.micBtn.addEventListener("click", () => {
-    if (state.listening) stopListening();
+  function renderStrip() {
+    const s = els.strip;
+    const name = partnerName();
+    let st = "idle", label = "Tap to answer", meta = "or press Space", disabled = false;
+
+    if (state.view === "program") return;
+    if (state.listening) {
+      st = "listening";
+      label = `Listening · ${formatTime(Math.max(0, rec.shownSecond))}`;
+      meta = "Tap when you're done, or just stop talking.";
+    } else if (state.busy === "writing") {
+      st = "busy"; label = "Writing down what you said…"; meta = "One moment.";
+    } else if (state.busy === "thinking") {
+      st = "busy"; label = `${name} is thinking…`; meta = "One moment.";
+    } else if (state.speaking) {
+      st = "speaking"; label = `${name} is talking`; meta = "Tap to cut in and answer now.";
+    } else if (state.view === "lesson" && state.lesson?.finished) {
+      disabled = true; label = "Lesson finished"; meta = "Choose what to do next in the box above.";
+    } else if (!state.sttOk) {
+      disabled = true; label = "Voice answers are off"; meta = "Speech recognition isn't set up here. Type your answer below.";
+    } else if (stripMessage) {
+      label = stripMessage.label; meta = stripMessage.meta;
+    } else if (els.handsFree.checked) {
+      meta = `Hands-free is on: I'll listen after ${name} speaks. Space works too.`;
+    }
+
+    s.dataset.state = st;
+    s.disabled = disabled;
+    s.setAttribute("aria-busy", st === "busy" ? "true" : "false");
+    s.setAttribute("aria-label", `${label}. ${meta}`);
+    els.stripLabel.textContent = label;
+    els.stripMeta.textContent = meta;
+    els.typeInput.disabled = !canTalk();
+  }
+
+  els.strip.addEventListener("click", () => {
+    if (state.busy) return;
+    stripMessage = null;
+    if (state.listening) finishListening();
     else startListening();
   });
 
-  els.textForm.addEventListener("submit", (e) => {
+  function openTyping() {
+    els.typeForm.hidden = false;
+    els.typeBtn.setAttribute("aria-expanded", "true");
+    els.typeBtn.textContent = "Hide typing";
+    els.typeInput.focus();
+  }
+
+  els.typeBtn.addEventListener("click", () => {
+    if (els.typeForm.hidden) openTyping();
+    else {
+      els.typeForm.hidden = true;
+      els.typeBtn.setAttribute("aria-expanded", "false");
+      els.typeBtn.textContent = "Type instead";
+    }
+  });
+
+  els.typeForm.addEventListener("submit", (e) => {
     e.preventDefault();
-    const text = els.textInput.value;
-    els.textInput.value = "";
+    const text = els.typeInput.value;
+    if (!text.trim()) { els.typeInput.focus(); return; }
+    els.typeInput.value = "";
+    stopSpeaking();
+    stripMessage = null;
     sendMessage(text);
   });
 
-  els.tabProgram.addEventListener("click", () => {
-    if (state.view === "free") showProgram();
-    else if (state.view === "lesson") showProgram();
-  });
-  els.tabFree.addEventListener("click", () => {
-    if (state.view !== "free") startFreeTalk();
-  });
+  els.handsFree.addEventListener("change", () => { saveSettings(); renderStrip(); });
+
+  /* ================= Notes drawer (narrow screens) ================= */
+
+  const narrow = window.matchMedia("(max-width: 1100px)");
+
+  function openNotes() {
+    els.notes.classList.add("open");
+    els.notesBtn.setAttribute("aria-expanded", "true");
+    els.notesClose.focus();
+  }
+  function closeNotes() {
+    if (!els.notes.classList.contains("open")) return;
+    els.notes.classList.remove("open");
+    els.notesBtn.setAttribute("aria-expanded", "false");
+    if (narrow.matches && state.view === "lesson") els.notesBtn.focus();
+  }
+  els.notesBtn.addEventListener("click", () => (els.notes.classList.contains("open") ? closeNotes() : openNotes()));
+  els.notesClose.addEventListener("click", closeNotes);
+
+  /* ================= Navigation ================= */
+
+  els.navLessons.addEventListener("click", () => { if (state.view !== "program") showProgram(); });
+  els.navFree.addEventListener("click", () => { if (state.view !== "free") startFreeTalk(); });
   els.backBtn.addEventListener("click", showProgram);
-  els.continueBtn.addEventListener("click", () => {
-    const next = nextLesson();
-    if (next) startLesson(next.id);
-  });
+  els.startNext.addEventListener("click", () => { const n = nextLesson(); if (n) startLesson(n.id); });
+  els.retryLoad.addEventListener("click", loadCurriculum);
 
-  els.notesToggle.addEventListener("click", () => {
-    const open = els.lessonNotes.hidden;
-    els.lessonNotes.hidden = !open;
-    els.notesToggle.setAttribute("aria-expanded", String(open));
-  });
+  document.querySelectorAll('input[name="partner"]').forEach((r) => r.addEventListener("change", () => {
+    saveSettings();
+    if (state.view === "free") startFreeTalk();
+  }));
+  els.topic.addEventListener("change", () => { saveSettings(); if (state.view === "free") startFreeTalk(); });
 
-  els.settingsToggle.addEventListener("click", () => {
-    const open = els.settings.hidden;
-    els.settings.hidden = !open;
-    els.settingsToggle.setAttribute("aria-expanded", String(open));
-  });
+  /* ================= Settings ================= */
 
-  els.rate.addEventListener("input", () => {
-    els.rateValue.textContent = Number(els.rate.value).toFixed(1);
-  });
-
-  for (const key of ["personality", "mode", "level", "recLang", "voice", "rate", "autoSpeak", "handsFree"]) {
-    els[key].addEventListener("change", saveSettings);
-  }
-  for (const key of ["personality", "mode"]) {
-    els[key].addEventListener("change", () => { if (state.view === "free") startFreeTalk(); });
-  }
-
+  els.settingsBtn.addEventListener("click", () => els.settings.showModal());
+  els.settings.addEventListener("click", (e) => { if (e.target === els.settings) els.settings.close(); });
+  document.querySelectorAll('input[name="level"]').forEach((r) => r.addEventListener("change", saveSettings));
+  els.rate.addEventListener("input", () => { els.rateValue.textContent = `${Number(els.rate.value).toFixed(1)}×`; });
+  els.rate.addEventListener("change", saveSettings);
+  els.autoSpeak.addEventListener("change", () => { if (!els.autoSpeak.checked) stopSpeaking(); saveSettings(); });
   els.resetProgress.addEventListener("click", () => {
-    if (!confirm("Reset all program progress?")) return;
+    if (!confirm("Clear all finished lessons? The board will start again from lesson 1.")) return;
     localStorage.removeItem(PROGRESS_KEY);
     renderProgram();
+    els.resetProgress.textContent = "Cleared";
+    setTimeout(() => { els.resetProgress.textContent = "Clear finished lessons"; }, 1800);
+  });
+  els.rateValue.textContent = `${Number(els.rate.value).toFixed(1)}×`;
+
+  els.logoutBtn.addEventListener("click", async () => {
+    try { await fetch("/api/logout", { method: "POST" }); } finally { location.href = "/login"; }
   });
 
-  // Space toggles the microphone when the user is not typing
+  /* ================= Keyboard ================= */
+
   document.addEventListener("keydown", (e) => {
+    if (els.settings.open) return;
+    if (e.key === "Escape") {
+      if (els.notes.classList.contains("open")) { closeNotes(); return; }
+      if (state.listening) { cancelListening(); return; }
+      if (state.speaking) { stopSpeaking(); return; }
+    }
     if (e.code !== "Space" || state.view === "program") return;
     const tag = document.activeElement?.tagName;
-    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "BUTTON") return;
+    if (["INPUT", "SELECT", "TEXTAREA", "BUTTON", "A"].includes(tag)) return;
     e.preventDefault();
-    if (!els.micBtn.disabled) els.micBtn.click();
+    if (!els.strip.disabled) els.strip.click();
   });
 
   /* ================= Init ================= */
 
-  const problems = [];
-  if (!SpeechRecognition) {
-    problems.push("This browser does not support speech recognition. Use Google Chrome or Microsoft Edge – you can still type your answers.");
-  }
-  if (!synth) problems.push("This browser cannot read text aloud (no speechSynthesis support).");
-  if (!window.isSecureContext) problems.push("The microphone only works on https:// or http://localhost.");
-  if (problems.length) {
-    els.support.textContent = problems.join(" ");
-    els.support.hidden = false;
-  }
+  // The talking view fills the screen under the top bar
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty("--top-h", `${els.top.offsetHeight}px`);
+    if (state.view !== "program") sizeTrace();
+  }).observe(els.top);
+  window.addEventListener("resize", () => { if (state.view !== "program") sizeTrace(); });
 
-  if (synth) {
-    // browser voices load asynchronously in Chrome
-    synth.onvoiceschanged = () => { if (currentEngine() === "browser") populateVoices(); };
-  }
+  if (synth) synth.onvoiceschanged = () => { if (currentEngine() === "browser") populateVoices(); };
+
+  syncThemeUi();
   populateVoices();
   loadTtsEngines();
-
   setView("program");
   loadCurriculum();
+
+  api("/api/options").then((o) => {
+    state.sttOk = Boolean(o.stt);
+    els.logoutBtn.hidden = !o.gate;
+    if (!state.sttOk) {
+      els.typeForm.hidden = false;
+      els.typeBtn.hidden = true; // typing is the only way to answer, so it stays open
+    }
+    renderStrip();
+  }).catch(() => { /* the board shows its own error */ });
 })();
