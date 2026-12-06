@@ -12,3 +12,4 @@ build/
 desktop/
 *.spec
 design-options
+docs/
