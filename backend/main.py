@@ -17,6 +17,7 @@ from . import auth, desktop, stt_service, tts_service
 from .ai_service import MODES, PERSONAS, ai_ready, get_ai_service
 from .config import settings
 from .curriculum import get_lesson, load_curriculum, public_curriculum
+from .version import __version__
 
 MAX_AUDIO_BYTES = 4 * 1024 * 1024  # about 2 minutes of Opus audio; Vercel's request limit is 4.5 MB
 
@@ -29,7 +30,7 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 _curriculum = load_curriculum()
 logger.info("Loaded %d lessons in %d stages", len(_curriculum.lessons), len(_curriculum.stages))
 
-app = FastAPI(title="English Practice Bot", version="2.1.0")
+app = FastAPI(title="English Practice Bot", version=__version__)
 app.add_middleware(auth.PasswordGate)
 app.add_middleware(
     CORSMiddleware,
@@ -150,6 +151,7 @@ def options():
         "gate": auth.gate_enabled(),
         "desktop": settings.DESKTOP,
         "ai": ai_ready(),
+        "version": __version__,
     }
 
 
