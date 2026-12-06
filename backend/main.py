@@ -238,6 +238,8 @@ async def tts(req: TtsRequest):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001
+        if getattr(exc, "status_code", None) == 429:  # Groq's free daily voices are used up
+            raise HTTPException(status_code=429, detail="Today's free Groq voices are used up.") from exc
         logger.exception("TTS failed")
         raise HTTPException(status_code=500, detail=f"TTS error: {exc}") from exc
     return Response(content=audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
