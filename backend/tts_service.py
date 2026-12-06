@@ -199,6 +199,8 @@ def list_engines() -> List[dict]:
         result.append({
             "id": engine.id,
             "name": engine.name,
+            # False on the hosted version, where the model packages are not installed
+            "installed": not (reason or "").startswith("Python package"),
             "available": reason is None,
             "reason": reason or "",
             "default_voice": DEFAULT_VOICES[engine.id],
