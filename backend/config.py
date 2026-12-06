@@ -1,7 +1,11 @@
 """Application settings, read from environment variables / .env file."""
+import os
 from typing import List
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# The desktop app points this at a .env in the user's data folder
+ENV_FILE = os.getenv("EPB_ENV_FILE", ".env")
 
 
 class Settings(BaseSettings):
@@ -36,13 +40,16 @@ class Settings(BaseSettings):
     SUPERTONIC_MODEL_DIR: str = "models/supertonic-3"
     TTS_AUTO_DOWNLOAD: bool = True  # download missing model files on first use
 
+    # Set by the desktop app: lets the learner paste the API key in Settings
+    DESKTOP: bool = False
+
     # Server
     APP_HOST: str = "127.0.0.1"
     APP_PORT: int = 8000
     ALLOWED_ORIGINS: str = "http://localhost:8000,http://127.0.0.1:8000"
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=ENV_FILE,
         env_file_encoding="utf-8",
         extra="ignore",
     )
