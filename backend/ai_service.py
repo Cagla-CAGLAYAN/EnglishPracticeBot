@@ -57,15 +57,18 @@ RULES:
 
 Respond ONLY with a JSON object of this exact shape:
 {"reply": "<what you say to the learner>",
- "correction": "<corrected version of the learner's sentence + a very short explanation, or empty string if there was no mistake>"}
+ "corrected": "<the learner's whole message rewritten in correct English, or empty string if there was no mistake>",
+ "explanation": "<one very short sentence saying what was wrong, or empty string>"}
 
 "reply" is your natural conversational answer to what the learner said (react to the
 content, then ask a follow-up question). Do NOT put the corrected sentence in "reply";
-corrections go only in "correction".
+corrections go only in "corrected" and "explanation". In "corrected", change as few
+words as possible so the learner can see exactly what changed.
 
 Example - learner says: "yesterday i go to park with my dog"
 {"reply": "That sounds lovely! What's your dog's name, and does he like the park?",
- "correction": "Yesterday I went to the park with my dog. Use 'went' (past tense) for yesterday, and 'the park'."}
+ "corrected": "Yesterday I went to the park with my dog.",
+ "explanation": "Use 'went' (past tense) for yesterday, and say 'the park'."}
 """
 
 
@@ -101,16 +104,43 @@ def parse_json_object(raw: str) -> Optional[dict]:
     return None
 
 
-def parse_model_output(raw: str) -> Dict[str, str]:
+def _normalise(text: str) -> str:
+    return re.sub(r"[^a-z0-9']+", " ", (text or "").lower()).strip()
+
+
+def extract_correction(data: dict, learner_text: str) -> Dict[str, str]:
+    """
+    Return {"corrected", "explanation", "correction"} from the model's JSON.
+
+    "corrected" is the learner's message in correct English (the UI marks the changed
+    words), "explanation" says why, and "correction" joins both for plain display.
+    A "correction" that only changes punctuation or capitals is dropped, because the
+    learner's text comes from speech recognition.
+    """
+    corrected = _clean(str(data.get("corrected") or ""))
+    explanation = _clean(str(data.get("explanation") or ""))
+    legacy = _clean(str(data.get("correction") or ""))
+    if not corrected and not explanation and legacy:
+        return {"corrected": "", "explanation": "", "correction": legacy}
+    if corrected and _normalise(corrected) == _normalise(learner_text):
+        return {"corrected": "", "explanation": "", "correction": ""}
+    if not corrected and not explanation:
+        return {"corrected": "", "explanation": "", "correction": ""}
+    return {
+        "corrected": corrected,
+        "explanation": explanation,
+        "correction": " ".join(part for part in (corrected, explanation) if part),
+    }
+
+
+def parse_model_output(raw: str, learner_text: str = "") -> Dict[str, str]:
     """Extract reply/correction from the model output, tolerating non-JSON answers."""
     data = parse_json_object(raw)
     if data is None:
         # Fallback: treat the whole output as the spoken reply
-        return {"reply": _clean(raw) or "Sorry, could you say that again?", "correction": ""}
-    return {
-        "reply": _clean(str(data["reply"])),
-        "correction": _clean(str(data.get("correction") or "")),
-    }
+        return {"reply": _clean(raw) or "Sorry, could you say that again?",
+                "correction": "", "corrected": "", "explanation": ""}
+    return {"reply": _clean(str(data["reply"])), **extract_correction(data, learner_text)}
 
 
 # Split after . ! ? (optionally followed by a closing quote)
@@ -171,17 +201,19 @@ General rules:
 - Only state facts that are in the lesson notes or are common knowledge; never invent facts.
 - The learner's text comes from speech recognition, so ignore punctuation and capitalisation;
   only correct real grammar or word-choice mistakes.
-- "correction" is ONLY about the learner's English (grammar, vocabulary), never about
-  facts: a wrong answer to a fact question is handled in "reply", not here.
+- "corrected" and "explanation" are ONLY about the learner's English (grammar, vocabulary),
+  never about facts: a wrong answer to a fact question is handled in "reply", not here.
   Check the learner's words carefully for grammar and word-choice mistakes
   (verb tenses, subject-verb agreement like "it have" -> "it has", missing words like
-  "I want see" -> "I want to see", articles, prepositions). Write the corrected sentence and
-  a very short explanation. Use an empty string only if their English was really correct.
+  "I want see" -> "I want to see", articles, prepositions). In "corrected", rewrite the
+  learner's whole message with as few changes as possible; in "explanation", say in one
+  short sentence what was wrong. Use empty strings only if their English was really correct.
 """
 
 LESSON_FORMAT = """
 Respond ONLY with a JSON object of this exact shape:
-{"correction": "<correction or empty string>",
+{"corrected": "<the learner's message in correct English, or empty string>",
+ "explanation": "<one short sentence on what was wrong, or empty string>",
  "answered": true or false,
  "reply": "<your spoken reaction>"%s}
 """
@@ -266,7 +298,7 @@ class AIService:
     ) -> Dict[str, str]:
         system_prompt = build_system_prompt(mode, level, personality)
         raw = self._complete(self._build_messages(system_prompt, history, user_message))
-        return parse_model_output(raw)
+        return parse_model_output(raw, user_message)
 
     def generate_lesson_turn(
         self,
@@ -283,7 +315,8 @@ class AIService:
         data = parse_json_object(raw)
         if data is None:
             # Model ignored the format: keep the lesson moving with its text as the reaction.
-            return {"answered": True, "reply": _clean(raw) or "Thank you!", "correction": "", "summary": ""}
+            return {"answered": True, "reply": _clean(raw) or "Thank you!", "correction": "",
+                    "corrected": "", "explanation": "", "summary": ""}
         answered = _as_bool(data.get("answered"), default=True)
         reply = _clean(str(data["reply"]))
         if answered:
@@ -291,7 +324,7 @@ class AIService:
         return {
             "answered": answered,
             "reply": reply,
-            "correction": _clean(str(data.get("correction") or "")),
+            **extract_correction(data, user_message),
             "summary": _clean(str(data.get("summary") or "")),
         }
 
