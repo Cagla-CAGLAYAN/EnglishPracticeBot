@@ -59,6 +59,7 @@ def _download(url: str, target: Path) -> None:
 class KokoroEngine:
     id = "kokoro"
     name = "Kokoro 1.0"
+    download_mb = 338
 
     def __init__(self) -> None:
         self.model_path = _resolve(settings.KOKORO_MODEL_PATH)
@@ -74,6 +75,9 @@ class KokoroEngine:
         if not settings.TTS_AUTO_DOWNLOAD and not (self.model_path.exists() and self.voices_path.exists()):
             return f"Model files missing in {self.model_path.parent} (run: python download_models.py)."
         return None
+
+    def downloaded(self) -> bool:
+        return self.model_path.exists() and self.voices_path.exists()
 
     def voices(self) -> List[Dict[str, str]]:
         names = (
@@ -121,6 +125,7 @@ class KokoroEngine:
 class SupertonicEngine:
     id = "supertonic"
     name = "Supertonic 3"
+    download_mb = 385
 
     def __init__(self) -> None:
         self.model_dir = _resolve(settings.SUPERTONIC_MODEL_DIR)
@@ -135,6 +140,10 @@ class SupertonicEngine:
         if not settings.TTS_AUTO_DOWNLOAD and not (self.model_dir / "onnx").exists():
             return f"Model files missing in {self.model_dir} (run: python download_models.py)."
         return None
+
+    def downloaded(self) -> bool:
+        onnx = self.model_dir / "onnx"
+        return onnx.is_dir() and any(onnx.glob("*.onnx")) and (self.model_dir / "voice_styles").is_dir()
 
     def voices(self) -> List[Dict[str, str]]:
         names = self._tts.voice_style_names if self._tts is not None else SUPERTONIC_VOICES
@@ -202,6 +211,9 @@ def list_engines() -> List[dict]:
             # False on the hosted version, where the model packages are not installed
             "installed": not (reason or "").startswith("Python package"),
             "available": reason is None,
+            # model files already on disk; otherwise the first sentence downloads them
+            "downloaded": engine.downloaded(),
+            "download_mb": engine.download_mb,
             "reason": reason or "",
             "default_voice": DEFAULT_VOICES[engine.id],
             "voices": engine.voices() if reason is None else [],
