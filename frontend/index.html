@@ -32,7 +32,6 @@
     <div class="top-tools">
       <button id="themeBtn" type="button" class="btn-text"></button>
       <button id="settingsBtn" type="button" class="btn-text" aria-haspopup="dialog">Settings</button>
-      <button id="logoutBtn" type="button" class="btn-text" hidden>Log out</button>
     </div>
   </header>
 
@@ -180,6 +179,12 @@
         <legend>Progress</legend>
         <p class="field-note">Your finished lessons are saved in this browser only.</p>
         <button id="resetProgress" class="btn-line" type="button">Clear finished lessons</button>
+      </fieldset>
+
+      <fieldset id="accountSet" hidden>
+        <legend>This device</legend>
+        <p class="field-note">You stay logged in on this browser for 30 days.</p>
+        <button id="logoutBtn" class="btn-line" type="button">Log out</button>
       </fieldset>
     </form>
   </dialog>

@@ -28,7 +28,7 @@
     handsFree: $("handsFree"), typeBtn: $("typeBtn"), typeForm: $("typeForm"), typeInput: $("typeInput"), status: $("status"),
     settings: $("settings"), ttsEngine: $("ttsEngine"), engineLabel: $("engineLabel"), engineNote: $("engineNote"),
     voice: $("voice"), previewVoice: $("previewVoice"), rate: $("rate"), rateValue: $("rateValue"),
-    autoSpeak: $("autoSpeak"), resetProgress: $("resetProgress"),
+    autoSpeak: $("autoSpeak"), resetProgress: $("resetProgress"), accountSet: $("accountSet"),
   };
 
   const SETTINGS_KEY = "epb-settings";
@@ -914,6 +914,7 @@
 
   function setView(view) {
     state.view = view;
+    document.body.classList.toggle("is-talking", view !== "program");
     els.programView.hidden = view !== "program";
     els.talkView.hidden = view === "program";
     els.talkView.classList.toggle("is-free", view === "free");
@@ -1386,7 +1387,7 @@
 
   api("/api/options").then((o) => {
     state.sttOk = Boolean(o.stt);
-    els.logoutBtn.hidden = !o.gate;
+    els.accountSet.hidden = !o.gate;
     if (!state.sttOk) {
       els.typeForm.hidden = false;
       els.typeBtn.hidden = true; // typing is the only way to answer, so it stays open
