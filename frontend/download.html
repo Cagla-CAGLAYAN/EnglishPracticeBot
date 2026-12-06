@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Download for Windows · English Practice</title>
+  <script>
+    try { const t = localStorage.getItem("epb-theme"); if (t === "day" || t === "night") document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="stylesheet" href="paint.css">
+  <link rel="stylesheet" href="download.css">
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+    <filter id="brush" x="-5%" y="-10%" width="110%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035 0.09" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+
+  <header class="dl-top">
+    <a class="btn-text" href="/">← Back to lessons</a>
+  </header>
+
+  <main class="dl">
+    <p class="dl-word" aria-hidden="true">Windows</p>
+    <h1>English Practice for Windows</h1>
+    <p class="dl-lead">The same lessons in their own window, with natural voices that run on your computer.</p>
+
+    <div class="dl-get" id="get">
+      <a id="dlButton" class="btn-paint" href="https://github.com/Cagla-CAGLAYAN/EnglishPracticeBot/releases/latest/download/EnglishPractice-Setup.exe">Download for Windows</a>
+      <p id="dlMeta" class="dl-meta" role="status">Windows 10 or 11, 64-bit</p>
+    </div>
+
+    <section class="dl-section" aria-labelledby="diffTitle">
+      <h2 id="diffTitle">What the Windows app adds</h2>
+      <ul class="dl-list">
+        <li><strong>Voices on your computer.</strong> Choose Kokoro (28 voices, US and UK) and Supertonic (10 voices) during setup. They have no daily limit.</li>
+        <li><strong>A different voice each session</strong>, if you turn it on in Settings.</li>
+        <li><strong>The microphone just works.</strong> The app doesn't ask for it every time.</li>
+      </ul>
+    </section>
+
+    <section class="dl-section" aria-labelledby="stepsTitle">
+      <h2 id="stepsTitle">Installing it</h2>
+      <ol class="dl-steps">
+        <li>Open <code>EnglishPractice-Setup.exe</code>. Windows may say it protected your PC, because the app is new and not signed yet: click <em>More info</em>, then <em>Run anyway</em>.</li>
+        <li>Pick the voices. Kokoro is the smaller download and is ticked already.</li>
+        <li>When the app opens, paste your Groq key in Settings. You can make one for free at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>.</li>
+      </ol>
+    </section>
+
+    <p class="dl-foot">Every version and what changed in it: <a id="allReleases" href="https://github.com/Cagla-CAGLAYAN/EnglishPracticeBot/releases" target="_blank" rel="noopener">releases on GitHub</a>.</p>
+  </main>
+
+  <script src="download.js" defer></script>
+</body>
+</html>

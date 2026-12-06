@@ -200,6 +200,11 @@ def favicon():
     return Response(status_code=204)  # no icon yet; keeps browsers from logging a 404
 
 
+@app.get("/download", include_in_schema=False)
+def download_page():
+    return FileResponse(FRONTEND_DIR / "download.html", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/login", include_in_schema=False)
 def login_page():
     return FileResponse(FRONTEND_DIR / "login.html", headers={"Cache-Control": "no-store"})
