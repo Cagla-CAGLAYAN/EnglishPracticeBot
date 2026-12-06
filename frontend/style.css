@@ -59,7 +59,11 @@ body {
 .view-tab:active { background: var(--ink-line); }
 .view-tab[aria-current="page"] { box-shadow: inset 0 -4px 0 var(--ink); border-radius: 0; }
 
-.top-tools { display: flex; gap: 0.75rem; }
+.top-tools { display: flex; align-items: center; gap: 0.75rem; }
+
+/* the partner's voice for this session, always in reach */
+.voice-pick { display: flex; align-items: center; gap: 0.45rem; font-weight: 700; }
+.voice-pick select { min-height: 40px; max-width: 15rem; padding: 0.25rem 2rem 0.25rem 0.6rem; font-weight: 650; }
 
 main { min-height: 0; outline: none; }
 
@@ -553,6 +557,7 @@ main { min-height: 0; outline: none; }
 .settings .check { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; font-weight: 650; }
 .settings .check input { width: 22px; height: 22px; accent-color: var(--ink); }
 .settings .inline { display: flex; gap: 0.6rem; }
+.random-wrap { display: grid; gap: 0.25rem; }
 .settings .inline select, .settings .inline input { flex: 1; min-width: 0; }
 .settings a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
 .settings input[type="range"] { width: 100%; accent-color: var(--ink); min-height: 32px; }
@@ -581,6 +586,8 @@ main { min-height: 0; outline: none; }
   .mark { font-size: 1.7rem; }
   .top-tools { gap: 0.25rem; }
   #themeBtn { display: none; }            /* colours stay in Settings on phones */
+  .voice-pick-label { display: none; }    /* the select's own name is read out; space is short */
+  .voice-pick select { max-width: 9.5rem; min-height: 40px; font-size: 0.95rem; }
   .views { order: 3; width: 100%; }
   .view-tab { flex: 1; }
   body.is-talking .views { display: none; } /* "All lessons" in the talk header does the same job */

@@ -30,6 +30,7 @@
     voice: $("voice"), previewVoice: $("previewVoice"), rate: $("rate"), rateValue: $("rateValue"),
     autoSpeak: $("autoSpeak"), resetProgress: $("resetProgress"), accountSet: $("accountSet"),
     keySet: $("keySet"), groqKey: $("groqKey"), saveKey: $("saveKey"), keyNote: $("keyNote"),
+    voicePick: $("voicePick"), voicePickWrap: $("voicePickWrap"), randomVoice: $("randomVoice"), randomWrap: $("randomWrap"),
   };
 
   const SETTINGS_KEY = "epb-settings";
@@ -48,6 +49,7 @@
     speaking: false,
     sttOk: true,           // false when the server has no Groq key
     lastFailed: null,      // text whose reply failed, for "Send again"
+    sessionVoice: null,    // {engine, voice} picked for this lesson / free talk; null = the saved choice
   };
 
   /* ================= Storage ================= */
@@ -70,13 +72,14 @@
     if (saved.rate) els.rate.value = saved.rate;
     if (saved.autoSpeak != null) els.autoSpeak.checked = saved.autoSpeak;
     if (saved.handsFree != null) els.handsFree.checked = saved.handsFree;
+    if (saved.randomVoice != null) els.randomVoice.checked = saved.randomVoice;
   }
 
   function saveSettings() {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify({
       level: radioValue("level"), partner: radioValue("partner"), topic: els.topic.value,
       rate: els.rate.value, ttsEngine: els.ttsEngine.value, voices: voiceChoice,
-      autoSpeak: els.autoSpeak.checked, handsFree: els.handsFree.checked,
+      autoSpeak: els.autoSpeak.checked, handsFree: els.handsFree.checked, randomVoice: els.randomVoice.checked,
     }));
   }
 
@@ -158,7 +161,9 @@
         if (!e.installed) continue;
         installed += 1;
         ttsEngines[e.id] = e;
-        const opt = new Option(e.available ? `${e.name} (natural voice)` : `${e.name} (not ready)`, e.id);
+        const label = !e.available ? `${e.name} (not ready)`
+          : e.downloaded ? `${e.name} (natural voice)` : `${e.name} (natural voice, downloads ${e.download_mb} MB first)`;
+        const opt = new Option(label, e.id);
         opt.disabled = !e.available;
         if (!e.available) opt.title = e.reason;
         els.ttsEngine.add(opt);
@@ -167,8 +172,15 @@
     const showEngines = installed > 0;
     els.ttsEngine.hidden = !showEngines;
     els.engineLabel.hidden = !showEngines;
-    if (saved.ttsEngine && ttsEngines[saved.ttsEngine]?.available) els.ttsEngine.value = saved.ttsEngine;
+    if (saved.ttsEngine && (saved.ttsEngine === "browser" || ttsEngines[saved.ttsEngine]?.available)) {
+      els.ttsEngine.value = saved.ttsEngine;
+    } else {
+      // first start: use a natural voice whose model was downloaded during setup
+      const ready = Object.values(ttsEngines).find((e) => e.available && e.downloaded);
+      if (ready) els.ttsEngine.value = ready.id;
+    }
     populateVoices();
+    buildVoicePick();
   }
 
   function populateVoices() {
@@ -176,7 +188,9 @@
     els.voice.innerHTML = "";
     if (engine !== "browser") {
       const e = ttsEngines[engine];
-      els.engineNote.textContent = "A natural voice made on this computer. The first sentence takes a few seconds while it loads.";
+      els.engineNote.textContent = e.local === false
+        ? "A natural voice made by Groq online. The free plan covers about 100 replies a day; after that the device voice reads."
+        : "A natural voice made on this computer. The first sentence takes a few seconds while it loads.";
       for (const v of e.voices) els.voice.add(new Option(v.label, v.id));
       els.voice.value = e.voices.some((v) => v.id === voiceChoice[engine]) ? voiceChoice[engine] : e.default_voice;
       return;
@@ -202,6 +216,78 @@
     els.voice.value = preferred.name;
   }
 
+  /* ---- the voice in use: the saved choice, or the one picked for this session ---- */
+
+  const savedVoice = () => ({ engine: currentEngine(), voice: els.voice.value });
+  const activeVoice = () => state.sessionVoice || savedVoice();
+  const browserVoices = () => (synth ? synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en")) : []);
+
+  // Voices "a different voice each session" draws from: the natural voices on this computer
+  // (desktop app). Groq's voices are left out: they share one daily limit.
+  function voicePool() {
+    const pool = [];
+    for (const e of Object.values(ttsEngines)) {
+      if (e.local && e.available && e.downloaded) for (const v of e.voices) pool.push({ engine: e.id, voice: v.id });
+    }
+    return pool;
+  }
+
+  function beginSessionVoice() {
+    state.sessionVoice = null;
+    if (els.randomVoice.checked && !els.randomWrap.hidden) {
+      const pool = voicePool();
+      if (pool.length) state.sessionVoice = pool[Math.floor(Math.random() * pool.length)];
+    }
+    buildVoicePick();
+  }
+
+  function buildVoicePick() {
+    const pick = els.voicePick;
+    pick.innerHTML = "";
+    for (const e of Object.values(ttsEngines)) {
+      if (!e.available) continue;
+      const group = document.createElement("optgroup");
+      group.label = e.downloaded ? e.name : `${e.name} (downloads ${e.download_mb} MB first)`;
+      for (const v of e.voices) group.append(new Option(v.label, `${e.id}|${v.id}`));
+      pick.append(group);
+    }
+    const device = browserVoices();
+    if (device.length) {
+      const group = document.createElement("optgroup");
+      group.label = "This device";
+      for (const v of device) group.append(new Option(v.name.replace(/^Microsoft /, ""), `browser|${v.name}`));
+      pick.append(group);
+    }
+    els.voicePickWrap.hidden = pick.options.length < 2;
+    els.randomWrap.hidden = !voicePool().length;
+    const { engine, voice } = activeVoice();
+    pick.value = `${engine}|${voice}`;
+    if (pick.selectedIndex < 0 && pick.options.length) pick.selectedIndex = 0;
+  }
+
+  // Changing the voice at the top: for this session only when voices are picked per session,
+  // otherwise it becomes the saved choice (the same as changing it in Settings).
+  els.voicePick.addEventListener("change", () => {
+    const [engine, ...rest] = els.voicePick.value.split("|");
+    const choice = { engine, voice: rest.join("|") };
+    stopSpeaking();
+    if (els.randomVoice.checked && !els.randomWrap.hidden) {
+      state.sessionVoice = choice;
+    } else {
+      state.sessionVoice = null;
+      els.ttsEngine.value = engine;
+      populateVoices();
+      els.voice.value = choice.voice;
+      voiceChoice[engine] = choice.voice;
+      saveSettings();
+    }
+    if (!state.listening && !state.busy) speak(`Hi, I'm ${partnerName()}.`, null, { force: true });
+  });
+  els.randomVoice.addEventListener("change", () => {
+    saveSettings();
+    if (!els.randomVoice.checked) { state.sessionVoice = null; buildVoicePick(); }
+  });
+
   // Split text into sentence groups so neural audio can start after the first sentence.
   function splitForSpeech(text) {
     const sentences = text.split(/(?<=[.!?]["'”)\]]?)\s+/).map((t) => t.trim()).filter(Boolean);
@@ -220,6 +306,9 @@
     return chunks.length ? chunks : [text];
   }
 
+  // engines that failed with "limit reached": not tried again until the page reloads
+  const exhausted = new Set();
+
   async function fetchSpeech(engine, voice, text, speed) {
     const res = await fetch("/api/tts", {
       method: "POST",
@@ -228,7 +317,9 @@
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      throw new Error(typeof data.detail === "string" ? data.detail : `voice error ${res.status}`);
+      const err = new Error(typeof data.detail === "string" ? data.detail : `voice error ${res.status}`);
+      err.status = res.status;
+      throw err;
     }
     return res.blob();
   }
@@ -252,7 +343,8 @@
   function speakBrowser(text, rate, finish) {
     if (!synth) return finish();
     const utter = new SpeechSynthesisUtterance(text);
-    const voice = synth.getVoices().find((v) => v.name === (currentEngine() === "browser" ? els.voice.value : voiceChoice.browser));
+    const active = activeVoice();
+    const voice = synth.getVoices().find((v) => v.name === (active.engine === "browser" ? active.voice : voiceChoice.browser));
     utter.voice = voice || null;
     utter.lang = voice ? voice.lang : "en-US";
     utter.rate = rate;
@@ -262,9 +354,10 @@
   }
 
   async function speakNeural(text, rate, token, finish) {
-    const engine = currentEngine();
-    const voice = els.voice.value;
-    const chunks = splitForSpeech(text);
+    const { engine, voice } = activeVoice();
+    // local engines start sooner sentence by sentence; Groq counts each request against a
+    // daily limit, so it gets the whole reply at once
+    const chunks = ttsEngines[engine]?.local === false ? [text] : splitForSpeech(text);
     const request = (t) => {
       const p = fetchSpeech(engine, voice, t, rate);
       p.catch(() => {});
@@ -284,7 +377,12 @@
     } catch (err) {
       if (token !== speechToken) return;
       console.warn("Neural voice failed:", err);
-      announce(`${ttsEngines[engine]?.name || engine} failed, so the device voice is reading instead.`);
+      if (err.status === 429) {
+        exhausted.add(engine);
+        announce(`${err.message} The device voice reads for the rest of today.`);
+      } else {
+        announce(`${ttsEngines[engine]?.name || engine} failed, so the device voice is reading instead.`);
+      }
       speakBrowser(chunks.slice(index).join(" "), rate, finish);
     }
   }
@@ -304,7 +402,8 @@
     };
     state.speaking = true;
     renderStrip();
-    if (currentEngine() === "browser") speakBrowser(text, rate, finish);
+    const engine = activeVoice().engine;
+    if (engine === "browser" || exhausted.has(engine)) speakBrowser(text, rate, finish);
     else speakNeural(text, rate, token, finish);
   }
 
@@ -319,8 +418,12 @@
     }
   }
 
-  els.ttsEngine.addEventListener("change", () => { stopSpeaking(); populateVoices(); saveSettings(); });
-  els.voice.addEventListener("change", () => { voiceChoice[currentEngine()] = els.voice.value; saveSettings(); });
+  els.ttsEngine.addEventListener("change", () => {
+    stopSpeaking(); populateVoices(); saveSettings(); state.sessionVoice = null; buildVoicePick();
+  });
+  els.voice.addEventListener("change", () => {
+    voiceChoice[currentEngine()] = els.voice.value; saveSettings(); state.sessionVoice = null; buildVoicePick();
+  });
   els.previewVoice.addEventListener("click", () => {
     speak(`Hi, I'm ${partnerName()}. Shall we start today's lesson?`, null, { force: true });
   });
@@ -1147,6 +1250,7 @@
 
     state.lesson = { data, step: 0, total: data.question_count, corrections: 0, used: new Set(), finished: false };
     state.history = [];
+    beginSessionVoice();
     els.script.innerHTML = "";
     setView("lesson");
     els.talkKicker.textContent = `Stage ${stageIndex(data) + 1} · ${data.category} · with ${partnerName()}`;
@@ -1279,6 +1383,7 @@
     state.lesson = null;
     state.history = [];
     state.lastFailed = null;
+    beginSessionVoice();
     els.script.innerHTML = "";
     setView("free");
     els.talkTitle.textContent = "Free talk";
@@ -1509,7 +1614,7 @@
   }).observe(els.top);
   window.addEventListener("resize", () => { if (state.view !== "program") sizeTrace(); });
 
-  if (synth) synth.onvoiceschanged = () => { if (currentEngine() === "browser") populateVoices(); };
+  if (synth) synth.onvoiceschanged = () => { if (currentEngine() === "browser") populateVoices(); buildVoicePick(); };
 
   syncThemeUi();
   populateVoices();

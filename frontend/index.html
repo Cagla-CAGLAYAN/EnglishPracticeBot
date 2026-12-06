@@ -30,6 +30,10 @@
       <button id="navFree" type="button" class="view-tab">Free talk</button>
     </nav>
     <div class="top-tools">
+      <label class="voice-pick" id="voicePickWrap" hidden>
+        <span class="voice-pick-label">Voice</span>
+        <select id="voicePick" aria-label="Partner's voice for this session"></select>
+      </label>
       <button id="themeBtn" type="button" class="btn-text"></button>
       <button id="settingsBtn" type="button" class="btn-text" aria-haspopup="dialog">Settings</button>
     </div>
@@ -177,6 +181,11 @@
         <label for="rate">Speaking speed <output id="rateValue" for="rate">1.0×</output></label>
         <input id="rate" type="range" min="0.6" max="1.4" step="0.1" value="1">
         <label class="check"><input id="autoSpeak" type="checkbox" checked> Read replies aloud</label>
+        <div id="randomWrap" class="random-wrap" hidden>
+          <label class="check"><input id="randomVoice" type="checkbox"> A different voice each session</label>
+          <p class="field-note">One of this computer's natural voices is picked when a lesson or free talk
+            starts and stays for that session. The Voice menu at the top changes it until the session ends.</p>
+        </div>
       </fieldset>
 
       <fieldset>
