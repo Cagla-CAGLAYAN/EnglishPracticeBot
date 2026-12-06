@@ -30,7 +30,7 @@
     voice: $("voice"), previewVoice: $("previewVoice"), rate: $("rate"), rateValue: $("rateValue"),
     autoSpeak: $("autoSpeak"), resetProgress: $("resetProgress"), accountSet: $("accountSet"),
     keySet: $("keySet"), groqKey: $("groqKey"), saveKey: $("saveKey"), keyNote: $("keyNote"),
-    voicePick: $("voicePick"), voicePickWrap: $("voicePickWrap"), randomVoice: $("randomVoice"), randomWrap: $("randomWrap"),
+    voicePick: $("voicePick"), voicePickWrap: $("voicePickWrap"), randomVoice: $("randomVoice"), randomWrap: $("randomWrap"), downloadLink: $("downloadLink"),
   };
 
   const SETTINGS_KEY = "epb-settings";
@@ -1626,6 +1626,7 @@
     state.sttOk = Boolean(o.stt);
     els.accountSet.hidden = !o.gate;
     els.keySet.hidden = !o.desktop;
+    els.downloadLink.hidden = Boolean(o.desktop); // already the Windows app
     if (!state.sttOk) {
       els.typeForm.hidden = false;
       els.typeBtn.hidden = true; // typing is the only way to answer, so it stays open

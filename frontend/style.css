@@ -586,6 +586,7 @@ main { min-height: 0; outline: none; }
   .mark { font-size: 1.7rem; }
   .top-tools { gap: 0.25rem; }
   #themeBtn { display: none; }            /* colours stay in Settings on phones */
+  #downloadLink { display: none; }        /* the Windows app is no use on a phone */
   .voice-pick-label { display: none; }    /* the select's own name is read out; space is short */
   .voice-pick select { max-width: 9.5rem; min-height: 40px; font-size: 0.95rem; }
   .views { order: 3; width: 100%; }
