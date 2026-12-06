@@ -9,17 +9,17 @@ body {
 }
 
 .gate-head {
-  overflow: hidden;
+  overflow-x: clip;               /* the word may run off the right edge, never off the bottom */
   padding-top: clamp(1rem, 4vh, 3rem);
 }
 
 .gate-word {
+  width: max-content;
   font-family: var(--script);
-  font-size: clamp(6.5rem, 26vw, 22rem);
-  line-height: 0.8;
+  font-size: clamp(7.5rem, 31vw, 30rem);
+  line-height: 0.95;
   white-space: nowrap;
-  margin-left: clamp(1rem, 8vw, 7rem);
-  margin-right: -30vw;            /* cropped by the right edge on purpose */
+  margin: 0 0 0.12em clamp(1rem, 8vw, 7rem);
   transform: rotate(-4deg);
   transform-origin: left center;
   filter: url(#brush);
