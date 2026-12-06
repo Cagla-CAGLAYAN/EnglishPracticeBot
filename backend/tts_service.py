@@ -1,8 +1,10 @@
 """
-Neural text-to-speech engines that run locally on the server (CPU, ONNX Runtime):
+Natural text-to-speech engines:
 
-- Kokoro 1.0     (kokoro-onnx)  - 82M parameters, 28 English voices (US + UK)
-- Supertonic 3   (supertonic)   - Supertone's on-device model, 10 voices (F1-F5, M1-M5)
+- Kokoro 1.0     (kokoro-onnx)  - runs on this computer, 28 English voices (US + UK)
+- Supertonic 3   (supertonic)   - runs on this computer, 10 voices (F1-F5, M1-M5)
+- Groq Orpheus   (groq)         - made on Groq's servers with the app's Groq key, 6 voices;
+                                  the only natural voices on the website
 
 The browser's own speechSynthesis is still available in the frontend; these engines
 are optional and are loaded lazily on first use. Only one engine is kept in memory
@@ -186,6 +188,48 @@ class SupertonicEngine:
         return _to_wav_bytes(wav, self._tts.sample_rate)
 
 
+class GroqEngine:
+    """Orpheus voices from Groq: nothing to download, but the free plan allows ~100 a day."""
+
+    id = "groq"
+    name = "Groq Orpheus"
+    download_mb = 0
+    local = False
+    VOICES = [("hannah", "Hannah (female)"), ("autumn", "Autumn (female)"), ("diana", "Diana (female)"),
+              ("troy", "Troy (male)"), ("austin", "Austin (male)"), ("daniel", "Daniel (male)")]
+
+    def __init__(self) -> None:
+        self._client = None
+        self._key = ""
+
+    def available(self) -> Optional[str]:
+        return None if settings.GROQ_API_KEY else "Needs a Groq API key."
+
+    def downloaded(self) -> bool:
+        return True
+
+    def voices(self) -> List[Dict[str, str]]:
+        return [{"id": vid, "label": label} for vid, label in self.VOICES]
+
+    loaded = False
+
+    def unload(self) -> None:
+        pass
+
+    def synthesize(self, text: str, voice: str, speed: float) -> bytes:
+        if self._client is None or self._key != settings.GROQ_API_KEY:
+            from groq import Groq
+
+            self._key = settings.GROQ_API_KEY
+            self._client = Groq(api_key=self._key, timeout=30, max_retries=0)
+        if voice not in dict(self.VOICES):
+            voice = self.VOICES[0][0]
+        response = self._client.audio.speech.create(
+            model=settings.GROQ_TTS_MODEL, voice=voice, input=text, response_format="wav",
+        )
+        return response.read()
+
+
 # Static voice lists so the settings menu works before a model is loaded
 KOKORO_ENGLISH_VOICES = [
     "af_heart", "af_alloy", "af_aoede", "af_bella", "af_jessica", "af_kore", "af_nicole",
@@ -195,8 +239,8 @@ KOKORO_ENGLISH_VOICES = [
 ]
 SUPERTONIC_VOICES = ["F1", "F2", "F3", "F4", "F5", "M1", "M2", "M3", "M4", "M5"]
 
-ENGINES = {engine.id: engine for engine in (KokoroEngine(), SupertonicEngine())}
-DEFAULT_VOICES = {"kokoro": KOKORO_DEFAULT_VOICE, "supertonic": SUPERTONIC_DEFAULT_VOICE}
+ENGINES = {engine.id: engine for engine in (KokoroEngine(), SupertonicEngine(), GroqEngine())}
+DEFAULT_VOICES = {"kokoro": KOKORO_DEFAULT_VOICE, "supertonic": SUPERTONIC_DEFAULT_VOICE, "groq": "hannah"}
 
 _lock = threading.Lock()  # one synthesis at a time keeps CPU and RAM usage predictable
 
@@ -214,6 +258,7 @@ def list_engines() -> List[dict]:
             # model files already on disk; otherwise the first sentence downloads them
             "downloaded": engine.downloaded(),
             "download_mb": engine.download_mb,
+            "local": getattr(engine, "local", True),  # runs on this computer (no daily limit)
             "reason": reason or "",
             "default_voice": DEFAULT_VOICES[engine.id],
             "voices": engine.voices() if reason is None else [],
@@ -229,6 +274,8 @@ def synthesize(engine_id: str, voice: str, text: str, speed: float = 1.0) -> byt
     if reason:
         raise RuntimeError(reason)
     speed = min(max(speed, 0.5), 2.0)
+    if not getattr(engine, "local", True):
+        return engine.synthesize(text, voice, speed)  # remote: no model to load, no lock
     with _lock:
         # Free the other engine's memory before using this one
         for other in ENGINES.values():

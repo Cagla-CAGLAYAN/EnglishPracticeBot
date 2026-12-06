@@ -20,6 +20,9 @@ class Settings(BaseSettings):
 
     # Speech-to-text (Groq Whisper). Needs GROQ_API_KEY even when AI_PROVIDER=ollama.
     GROQ_STT_MODEL: str = "whisper-large-v3-turbo"
+    # Natural voices made by Groq (the website's only natural voices). The model's terms
+    # must be accepted once in the Groq console. Free plan: about 100 replies a day per key.
+    GROQ_TTS_MODEL: str = "canopylabs/orpheus-v1-english"
     STT_LANGUAGE: str = "en"
 
     # Ollama
