@@ -140,6 +140,19 @@
         <button class="btn-text" value="close" type="submit">Close</button>
       </div>
 
+      <fieldset id="keySet" hidden>
+        <legend>Groq key</legend>
+        <p class="field-note">Emma, Jake and Sarah use Groq to hear you and to answer. A key is free:
+          sign in at <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>,
+          make one and paste it here. It is kept on this computer only.</p>
+        <label for="groqKey">Your key</label>
+        <div class="inline">
+          <input id="groqKey" type="password" autocomplete="off" spellcheck="false" placeholder="gsk_…">
+          <button id="saveKey" class="btn-line" type="button">Save key</button>
+        </div>
+        <p id="keyNote" class="field-note" role="status"></p>
+      </fieldset>
+
       <fieldset>
         <legend>Your level</legend>
         <div class="seg" id="levelGroup">

@@ -29,6 +29,7 @@
     settings: $("settings"), ttsEngine: $("ttsEngine"), engineLabel: $("engineLabel"), engineNote: $("engineNote"),
     voice: $("voice"), previewVoice: $("previewVoice"), rate: $("rate"), rateValue: $("rateValue"),
     autoSpeak: $("autoSpeak"), resetProgress: $("resetProgress"), accountSet: $("accountSet"),
+    keySet: $("keySet"), groqKey: $("groqKey"), saveKey: $("saveKey"), keyNote: $("keyNote"),
   };
 
   const SETTINGS_KEY = "epb-settings";
@@ -1516,13 +1517,53 @@
   setView("program");
   loadCurriculum();
 
-  api("/api/options").then((o) => {
+  function applyOptions(o) {
     state.sttOk = Boolean(o.stt);
     els.accountSet.hidden = !o.gate;
+    els.keySet.hidden = !o.desktop;
     if (!state.sttOk) {
       els.typeForm.hidden = false;
       els.typeBtn.hidden = true; // typing is the only way to answer, so it stays open
+    } else if (els.typeBtn.hidden) {
+      // the key was just added: the microphone works now, typing goes back behind its button
+      els.typeBtn.hidden = false;
+      els.typeForm.hidden = true;
+      els.typeBtn.setAttribute("aria-expanded", "false");
+      els.typeBtn.textContent = "Type instead";
     }
     renderStrip();
+  }
+
+  // Desktop app: the key is pasted in Settings and saved on this computer
+  els.saveKey.addEventListener("click", async () => {
+    const key = els.groqKey.value.trim();
+    if (!key) { els.keyNote.textContent = "Paste your key first."; els.groqKey.focus(); return; }
+    els.saveKey.disabled = true;
+    els.keyNote.textContent = "Checking the key with Groq…";
+    try {
+      await api("/api/key", { key });
+      els.groqKey.value = "";
+      els.keyNote.textContent = "Saved. You can talk now.";
+      applyOptions(await api("/api/options"));
+    } catch (err) {
+      els.keyNote.textContent = err.message;
+    } finally {
+      els.saveKey.disabled = false;
+    }
+  });
+  els.groqKey.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); els.saveKey.click(); }
+  });
+
+  api("/api/options").then((o) => {
+    applyOptions(o);
+    if (o.desktop && !o.ai) {
+      // first start of the desktop app: nothing works without a key, so ask for it straight away
+      els.keyNote.textContent = "Add your key to start.";
+      els.settings.showModal();
+      els.groqKey.focus();
+    } else if (o.desktop) {
+      els.keyNote.textContent = "A key is saved. Paste a new one to replace it.";
+    }
   }).catch(() => { /* the board shows its own error */ });
 })();

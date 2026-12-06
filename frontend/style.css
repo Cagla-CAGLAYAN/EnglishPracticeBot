@@ -553,7 +553,8 @@ main { min-height: 0; outline: none; }
 .settings .check { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; font-weight: 650; }
 .settings .check input { width: 22px; height: 22px; accent-color: var(--ink); }
 .settings .inline { display: flex; gap: 0.6rem; }
-.settings .inline select { flex: 1; min-width: 0; }
+.settings .inline select, .settings .inline input { flex: 1; min-width: 0; }
+.settings a { color: inherit; font-weight: 700; text-underline-offset: 3px; }
 .settings input[type="range"] { width: 100%; accent-color: var(--ink); min-height: 32px; }
 .field-note { font-size: 0.9rem; color: var(--ink-soft); }
 
