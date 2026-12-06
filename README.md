@@ -1,32 +1,151 @@
-# English Practice Bot
+<p align="center">
+  <a href="https://speakup-en.vercel.app"><img src="docs/banner.png" alt="Speak up" width="640"></a>
+</p>
 
-Sesli İngilizce konuşma eğitimi programı. Bot, aşamalı bir **ders programı** üzerinden ilerler: her derste bir konuyu (günlük yaşam, bilim, tarih, çevre, teknoloji, ekonomi…) kısaca anlatır, ardından programdaki soruları sırayla sorar. Siz mikrofona İngilizce cevap verirsiniz; bot cevabınızı değerlendirir, gramer hatalarınızı düzeltir, konuyla ilgili bilgi ekler ve sıradaki soruya geçer. Böylece hem konuşma pratiği yapar hem de farklı konularda bilgi edinirsiniz.
+<p align="center">
+  <b>Emma, Jake ve Sarah ile sesli İngilizce pratiği.</b><br>
+  Mikrofona konuşursun, cevap verirler; cümlendeki hatalar Grammarly gibi altı çizili gelir.
+</p>
 
-> [algsoch/english_bot](https://github.com/algsoch/english_bot) projesi örnek alınarak sadeleştirilmiş bir sürümdür: veritabanı, kullanıcı hesabı ve Node/React derlemesi yoktur; tek komutla çalışır.
+<p align="center">
+  <a href="https://github.com/Cagla-CAGLAYAN/EnglishPracticeBot/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Cagla-CAGLAYAN/EnglishPracticeBot?style=flat-square&labelColor=1c2766&color=cfe2d6&label=release"></a>
+  <img alt="Windows" src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-cfe2d6?style=flat-square&labelColor=1c2766&color=cfe2d6">
+  <img alt="Web" src="https://img.shields.io/badge/web-Vercel-cfe2d6?style=flat-square&labelColor=1c2766&color=cfe2d6&logo=vercel&logoColor=cfe2d6">
+  <img alt="Python" src="https://img.shields.io/badge/Python-FastAPI-cfe2d6?style=flat-square&labelColor=1c2766&color=cfe2d6&logo=python&logoColor=cfe2d6">
+  <img alt="Groq" src="https://img.shields.io/badge/AI-Groq-cfe2d6?style=flat-square&labelColor=1c2766&color=cfe2d6">
+</p>
 
-## Nasıl çalışır?
+<p align="center">
+  <a href="https://speakup-en.vercel.app">Site</a> ·
+  <a href="https://github.com/Cagla-CAGLAYAN/EnglishPracticeBot/releases/latest/download/EnglishPractice-Setup.exe">Windows için indir</a> ·
+  <a href="#nasıl-çalışır">Nasıl çalışır</a> ·
+  <a href="#ders-programı">Ders programı</a> ·
+  <a href="#kendi-bilgisayarında-çalıştırmak">Kaynaktan çalıştırmak</a>
+</p>
+
+<p align="center"><img src="docs/tour.gif" alt="Tur: şifreyle giriş, ilk ders, mikrofonla cevap, altı çizili hatalar, Apply ve Apply all, ayarlar, serbest sohbet" width="800"></p>
+
+## Neden
+
+İngilizce okuyup yazabilen ama konuşurken takılan biri için asıl eksik, karşısında sabırla cevap
+bekleyen biri. Uygulamalar ya kelime ezberletiyor ya da konuşmayı bitirdikten sonra cümleyi baştan
+yazıp önüne koyuyor; neyi yanlış söylediğin o yeni cümlenin içinde kayboluyor.
+
+Burada cümlen olduğu gibi kalır. Yanlış kelimelerin altı çizilir, her birinin yanında neden yanlış
+olduğu yazar, düzeltmeyi istersen tek tıkla uygularsın. Dersler sırayla ilerler ve soru sırası
+modelin keyfine değil programa bağlıdır.
+
+## Özellikler
+
+- **12 ders, 4 aşama.** Günlük hayattan iş görüşmesine; her ders kısa bir girişle başlar, 6 anahtar
+  kelime ve 5 soruyla devam eder, sonunda ne yaptığını ve neye çalışman gerektiğini söyler.
+- **Grammarly tarzı düzeltme.** Dilbilgisi düz, kelime seçimi dalgalı, yazım noktalı çizgiyle
+  işaretlenir. Her çizginin bir kartı var: **Apply** kelimeyi yerinde değiştirir, **Apply all** hepsini.
+- **Konuşarak cevap.** Groq Whisper sesini yazıya döker ve hatalarını düzeltmeden bırakır, böylece
+  düzeltilecek bir şey kalır. Sustuğunda kayıt kendiliğinden biter. İstersen yazarak da cevaplarsın.
+- **Doğal sesler.** Sitede Groq'un Orpheus sesleri (günde 100 cevap ücretsiz, sonra cihazın sesi).
+  Windows uygulamasında bilgisayarda çalışan Kokoro 1.0 (28 ses) ve Supertonic 3 (10 ses), günlük sınır yok.
+- **Her oturuma bir ses.** Windows'ta istersen her ders ya da sohbet başında indirdiğin seslerden biri
+  rastgele seçilir ve oturum boyunca değişmez. Üstteki **Voice** menüsü sadece o oturumun sesini değiştirir.
+- **Serbest sohbet.** Grammar, Vocabulary, Travel ve Business konularında Emma (öğretmen), Jake
+  (arkadaş) ya da Sarah (iş görüşmecisi) ile.
+- **Eller serbest.** Bot konuşmayı bitirince mikrofon yeniden açılır; bot konuşurken dinlemez.
+  Boşluk tuşu mikrofonu açar, Esc keser.
+- **Gündüz ve gece renkleri**, telefon ve klavye ile tam kullanım.
+- **Kendi kendini günceller.** Windows uygulaması yeni sürüm çıkınca haber verir ve kurar.
+
+## Ekranlar
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/feedback.png" alt="Cümlenin üzerinde altı çizili üç hata ve öneri kartları"></td>
+    <td width="50%"><img src="docs/listening.png" alt="Mikrofon dinlerken alttaki şerit ses seviyesini çiziyor"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/settings.png" alt="Ayarlar: seviye, ses motoru, ses, hız ve her oturuma farklı ses"></td>
+    <td><img src="docs/night.png" alt="Gece renkleri"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/download.png" alt="İndirme sayfası: son sürüm, boyutu ve kurulum adımları"></td>
+    <td align="center"><img src="docs/phone.png" alt="Telefonda ders" width="260"></td>
+  </tr>
+</table>
+
+## Kurulum
+
+### Windows
+
+[Son sürümden](https://github.com/Cagla-CAGLAYAN/EnglishPracticeBot/releases/latest) `EnglishPractice-Setup.exe`'yi indirip açın.
+Uygulama henüz imzalı olmadığı için Windows "bilgisayarınızı korudu" diyebilir: **Ek bilgi**, sonra
+**Yine de çalıştır**. Yönetici izni istemez, sadece sizin kullanıcınıza kurulur.
+
+Kurulumda hangi seslerin indirileceğini seçersiniz:
+
+| Ses | İndirme | Not |
+| --- | --- | --- |
+| Kokoro 1.0 | 338 MB | 28 ses, Amerikan ve İngiliz aksanı. Daha küçük olduğu için seçili gelir. |
+| Supertonic 3 | 385 MB | 10 ses, biraz daha duygulu okur. |
+
+İkisi de seçilirse ikisi de iner. Hiçbiri seçilmezse kurulum Windows'un robotik sesleriyle devam
+edebileceğinizi söyler ve en az birini indirmenizi önerir. Dosyalar yayıncılarından indirilir ve
+SHA-256 ile kontrol edilir.
+
+Uygulama ilk açıldığında Ayarlar'da Groq anahtarınızı ister. Ücretsiz anahtarı
+[console.groq.com/keys](https://console.groq.com/keys) adresinden alırsınız; anahtar sadece
+`%LOCALAPPDATA%\EnglishPractice\.env` içinde, sizin bilgisayarınızda durur.
+
+### Web
+
+[speakup-en.vercel.app](https://speakup-en.vercel.app) şifreyle açılır. Şifreyi bilen herkes
+tarayıcıdan kullanabilir, kurulum gerekmez.
+
+### Kendi bilgisayarında çalıştırmak
+
+Python 3.9+ ve bir [Groq anahtarı](https://console.groq.com/keys) gerekir.
+
+```bash
+git clone https://github.com/Cagla-CAGLAYAN/EnglishPracticeBot
+cd EnglishPracticeBot
+python -m venv .venv
+.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
+pip install -r requirements-voices.txt
+copy .env.example .env             # macOS/Linux: cp; sonra GROQ_API_KEY'i yazın
+python run.py
+```
+
+Tarayıcı http://localhost:8000 adresini açar. Windows'ta `start.bat` aynı adımları yapar.
+İnternetsiz çalışmak için `AI_PROVIDER=ollama` ile yerel bir model kullanılabilir (konuşma tanıma
+yine Groq ile yapılır).
+
+Windows uygulamasını derlemek: `pip install -r requirements-desktop.txt`, ardından
+`pyinstaller desktop/EnglishPractice.spec` ve [Inno Setup 6](https://jrsoftware.org/isinfo.php) ile
+`ISCC /DAppVersion=<sürüm> desktop/installer.iss`. Sürüm `backend/version.py` ile ve git etiketiyle
+(`vX.Y.Z`) aynı olmalı; release dosyasının adı `EnglishPractice-Setup.exe` kalmalı, uygulama
+güncellemeyi bu adla arar.
+
+## Nasıl çalışır
 
 ```
- 🎤 Kullanıcı konuşur
-     │  MediaRecorder ile kayıt  ──POST /api/stt──►  Groq Whisper (whisper-large-v3-turbo)
-     ▼
- 📝 Metin  ──POST /api/chat──►  FastAPI backend  ──►  AI modeli (Groq veya Ollama)
-                                                        │
- 🔊 Cevap sesli okunur  ◄── Text-to-Speech ◄── 💬 Cevap metni ekrana yazılır
-     (cihaz sesi veya Kokoro / Supertonic)        + cümlenin üzerinde düzeltme önerileri
+ mikrofon ──► /api/stt ──► Groq Whisper ──► metin
+                                             │
+ metin ──► /api/lesson/chat ──► ders notları + sıradaki soru ile prompt ──► Groq (gpt-oss-120b)
+                                             │
+            { "reply", "edits": [{from, to, type, why}], "answered" }
+                                             │
+ sunucu her düzeltmeyi cümlendeki yerine bağlar, bulamadığını atar
+                                             │
+ ekran: altı çizili cümle + kartlar      ses: /api/tts (Orpheus, Kokoro, Supertonic) ya da cihaz sesi
 ```
 
-1. **Konuşma → Metin (STT):** Mikrofon şeridine basınca ses kaydedilir; şeritte sesinizin seviyesi ve süresi canlı çizilir. Siz susunca (1,4 sn) kayıt kendiliğinden biter ve ses Groq'un Whisper modeline gönderilir. Her tarayıcıda ve masaüstü uygulamasında aynı çalışır.
-2. **Metin → AI:** Backend; dersin notlarını, anahtar kelimelerini ve o anki soruyu içeren bir öğretmen prompt'u hazırlar ve son mesajlarla birlikte modele gönderir. Model `{"edits", "answered", "reply"}` biçiminde JSON döner. `answered` true ise backend programdaki **sıradaki soruyu** ekler; false ise (soru sorduysanız, anlamadıysanız) aynı soruda kalınır. Soru sırası modelin elinde değil, programdadır.
-3. **AI cevabı → Ekran + Ses (TTS):** Cevap ve sıradaki soru konuşma metnine eklenir ve sesli okunur. Düzeltmeler sadece ekranda gösterilir, okunmaz.
+1. **Konuşma yazıya döner.** Kayıt Groq Whisper'a gider. Whisper hatalı dilbilgisini düzeltmeden yazar.
+2. **Model cevaplar.** Sunucu dersin notlarını, anahtar kelimelerini ve o anki soruyu prompt'a koyar.
+   Model cevabını ve küçük düzeltmelerini JSON olarak döner; cümlenin tamamını baştan yazmaz.
+3. **Düzeltmeler yerine oturur.** Her `from` cümlende kelime sınırlarıyla aranır. Cümlede geçmeyen,
+   birbiriyle çakışan ya da sadece noktalama ve büyük harf değiştiren öneriler atılır.
+4. **Ders ilerler.** `answered` doğruysa sunucu programdaki sıradaki soruyu ekler; soru sorduysan ya da
+   anlamadıysan aynı soruda kalınır. Soru sırası programda, modelde değil.
 
-### Düzeltmeler (Grammarly tarzı)
-
-Bot cümlenizi baştan yazmaz. Model yalnızca küçük düzeltmeler döner: cümlenizden **birebir kopyalanmış** kelimeler (`from`), önerisi (`to`), türü (`grammar`, `word choice`, `spelling`) ve kısa bir nedeni (`why`). Sunucu her düzeltmeyi cümlenizdeki yerine bağlar; cümlede geçmeyen, birbiriyle çakışan veya sadece noktalama/büyük harf değiştiren öneriler atılır.
-
-Ekranda kendi cümleniz olduğu gibi kalır; sorunlu kelimelerin altı çizilir (düz çizgi = dilbilgisi, dalgalı = kelime seçimi, noktalı = yazım). Her çizginin bir öneri kartı vardır; **Apply** kelimeyi yerinde değiştirir, eskisi üstü çizili olarak görünür kalır. **Apply all** hepsini uygular.
-
-## Ders programı
+### Ders programı
 
 | Aşama | Seviye | Dersler |
 |---|---|---|
@@ -35,96 +154,22 @@ Ekranda kendi cümleniz olduğu gibi kalır; sorunlu kelimelerin altı çizilir 
 | 3. Knowledge and Ideas | Intermediate (B1–B2) | Ancient Civilizations · Inventions That Changed the World · Our Changing Planet |
 | 4. The Modern World | Upper-intermediate (B2–C1) | Artificial Intelligence in Our Lives · Money Matters · Getting the Job |
 
-Her ders şunları içerir:
+Dersler `backend/curriculum.json` içindedir; kod değiştirmeden ders eklenebilir. Bot yalnızca dersin
+`notes` alanındaki bilgileri kullanacak şekilde yönlendirilir.
 
-- **Giriş:** Bot konuyu birkaç cümleyle anlatır (ör. Göbekli Tepe'nin 11.000 yıllık olması, Mars'ın neden kırmızı olduğu).
-- **Ders notları:** Hedefler, konu metni ve 6 anahtar kelime (anlamı ve örnek cümlesiyle). Konuşurken kullandığınız kelimeler ✓ ile işaretlenir.
-- **5 soru:** Kişisel görüş soruları ve dersteki bilgilerle ilgili kavrama soruları. Soruyu anlamazsanız ya da bot'a bir şey sorarsanız ders ilerlemez; bot açıklar ve soruyu basitleştirerek tekrar sorar.
-- **Ders sonu raporu:** Cevaplanan soru sayısı, düzeltme sayısı, kullanılan anahtar kelimeler ve kişisel geri bildirim. İlerleme tarayıcıda saklanır, sıradaki ders önerilir.
+### Sesler
 
-### Yeni ders eklemek
+| Motor | Nerede | Sesler |
+| --- | --- | --- |
+| Groq Orpheus | Site ve Windows, internetten | 6 ses: Hannah, Autumn, Diana, Troy, Austin, Daniel. Anahtar başına günde 100 cevap ücretsiz; bitince cihaz sesi okur. |
+| Kokoro 1.0 | Windows ve kaynaktan, bilgisayarda | 28 ses, ilk kullanımda ya da kurulumda iner |
+| Supertonic 3 | Windows ve kaynaktan, bilgisayarda | 10 ses |
+| Cihaz sesi | Her yerde | İşletim sisteminin sesleri |
 
-Dersler `backend/curriculum.json` dosyasındadır; kod değiştirmeden yeni ders eklenebilir. Her ders şu alanlara sahiptir: `id`, `stage`, `level`, `category`, `title`, `description`, `objectives`, `intro` (sesli okunan giriş), `notes` (botun bilgi kaynağı), `vocabulary` (`word`, `meaning`, `example`) ve `questions` (`text`, kavrama sorularında `answer`). Bot yalnızca `notes` içindeki bilgileri kullanacak şekilde yönlendirilir; böylece uydurma bilgi riski azalır.
+Orpheus'u kullanmak için Groq hesabında modelin şartlarını bir kez kabul etmek gerekir
+([console.groq.com/playground](https://console.groq.com/playground?model=canopylabs%2Forpheus-v1-english)).
 
-## Özellikler
-
-- 🎤 Sesli giriş (Groq Whisper), konuşma bitince kendiliğinden durur; istenirse klavyeyle de yazılabilir
-- ✍️ Grammarly tarzı geri bildirim: kendi cümlenizin üzerinde altı çizili hatalar, öneri kartları, Apply / Apply all
-- 🔒 Web sürümü için şifre kapısı (`SITE_PASSWORD`)
-- 🔊 Cevapların sesli okunması; 3 ses motoru (tarayıcı sesi, **Kokoro 1.0**, **Supertonic 3**), ses ve konuşma hızı seçimi, "Preview" ve "Listen again" butonları
-- 📚 12 derslik, 4 aşamalı eğitim programı ve ilerleme takibi
-- 🗣️ Serbest sohbet sekmesi (Free talk): Grammar, Vocabulary, Travel, Business konuları
-- 🎭 3 partner: **Emma** (öğretmen), **Jake** (arkadaş), **Sarah** (iş görüşmecisi, serbest sohbette)
-- 📶 3 seviye: Beginner, Intermediate, Advanced
-- 🙌 Eller serbest mod: bot konuşmasını bitirince mikrofon otomatik tekrar açılır
-- 🔇 Yankı önleme: bot konuşurken mikrofon dinlemez
-- ⌨️ Boşluk tuşu ile mikrofonu aç/kapat, Esc ile dinlemeyi veya konuşmayı kes
-- 🌗 Gündüz / gece renkleri (cihaza uyar ya da elle seçilir)
-
-## Kurulum
-
-Gereksinimler: **Python 3.9+** ve güncel bir tarayıcı. Sesli cevap için bir **Groq API anahtarı** gerekir (konuşma tanıma Groq Whisper ile yapılır); anahtar yoksa cevaplar yazılarak verilir.
-
-### 1. Yapay zekâ sağlayıcısını seçin
-
-**Seçenek A – Groq (bulut, ücretsiz, önerilen):**
-[console.groq.com/keys](https://console.groq.com/keys) adresinden ücretsiz bir API anahtarı alın.
-
-**Seçenek B – Ollama (yerel, internetsiz):**
-[ollama.com](https://ollama.com) adresinden Ollama'yı kurun ve bir model indirin:
-
-```bash
-ollama pull llama3.1:8b
-```
-
-### 2. Projeyi çalıştırın
-
-**Windows:** `start.bat` dosyasına çift tıklayın. İlk çalıştırmada `.env` dosyası oluşturulur. Bu dosyayı açıp `GROQ_API_KEY` değerini girin (ya da `AI_PROVIDER=ollama` yapın) ve `start.bat`'ı tekrar çalıştırın.
-
-**Elle kurulum (tüm sistemler):**
-
-```bash
-python -m venv .venv
-# Windows:  .venv\Scripts\activate
-# macOS/Linux:  source .venv/bin/activate
-pip install -r requirements-voices.txt   # sunucu + yerel sesler (Kokoro, Supertonic)
-cp .env.example .env        # Windows: copy .env.example .env
-# .env dosyasını düzenleyin
-python run.py
-```
-
-Tarayıcı otomatik olarak **http://localhost:8000** adresini açar (port `.env` içindeki `APP_PORT` ile değiştirilebilir). **Program** sekmesinden bir ders seçin, mikrofon izni verin ve 🎤 butonuna (ya da boşluk tuşuna) basarak cevap verin.
-
-## Ses motorları (Text-to-Speech)
-
-Ayarlar → **Voice engine** menüsünden seçilir; seçilen motor ve ses tarayıcıda hatırlanır.
-
-| Motor | Nasıl çalışır | Sesler |
-|---|---|---|
-| Browser voice | Tarayıcının/işletim sisteminin kendi sesleri (`speechSynthesis`) | Sisteme göre değişir |
-| **Kokoro 1.0** | [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx), 82M parametre, bilgisayarınızda CPU'da çalışır | 28 İngilizce ses: Heart, Bella, Michael, Emma, George… (Amerikan ve İngiliz aksanı) |
-| **Supertonic 3** | Supertone'un [supertonic](https://github.com/supertone-inc/supertonic) modeli, bilgisayarınızda CPU'da çalışır | 10 ses: Female 1–5, Male 1–5 |
-
-- Model dosyaları ilk kullanımda `models/` klasörüne otomatik indirilir (Kokoro ≈ 350 MB, Supertonic 3 ≈ 400 MB). Önceden indirmek için: `python download_models.py`
-- Metin cümle gruplarına bölünür; ilk cümle çalarken sonraki hazırlanır, böylece bekleme kısalır.
-- Bellek tasarrufu için aynı anda yalnızca bir model bellekte tutulur.
-- Neural motor hata verirse bot otomatik olarak tarayıcı sesine geçer.
-- Lisanslar: Kokoro modeli Apache 2.0; Supertonic 3 modeli OpenRAIL-M (kod MIT).
-
-## Web'de yayınlama (Vercel)
-
-Proje tek bir Python fonksiyonu olarak Vercel'de çalışır (`api/index.py`, `vercel.json`). Vercel sadece `requirements.txt`'i kurar (yerel ses modelleri yoktur; web'de cihazın kendi sesleri kullanılır). Sadece `public/` klasörü statik olarak sunulur; arayüz ve ders dosyaları şifre kapısının arkasında, fonksiyon üzerinden gelir.
-
-Vercel'de tanımlanacak ortam değişkenleri:
-
-| Değişken | Değer |
-|---|---|
-| `AI_PROVIDER` | `groq` |
-| `GROQ_API_KEY` | Groq anahtarı |
-| `SITE_PASSWORD` | giriş şifresi |
-| `SESSION_SECRET` | uzun rastgele bir metin (giriş çerezini imzalar) |
-
-## Ayarlar (`.env`)
+### Ayarlar (`.env`)
 
 | Değişken | Açıklama | Varsayılan |
 |---|---|---|
@@ -146,38 +191,10 @@ Vercel'de tanımlanacak ortam değişkenleri:
 | `TTS_AUTO_DOWNLOAD` | Eksik model dosyalarını ilk kullanımda indir | `true` |
 | `APP_HOST` / `APP_PORT` | Sunucu adresi | `127.0.0.1` / `8000` |
 
-> İpucu: Daha büyük modeller (ör. Groq'taki 70B) daha doğru gramer açıklamaları yapar. Küçük yerel modeller hızlıdır ama açıklamaları bazen hatalı olabilir.
+Sitede (Vercel) gereken ortam değişkenleri: `AI_PROVIDER=groq`, `GROQ_API_KEY`, `SITE_PASSWORD` ve
+giriş çerezini imzalayan uzun rastgele bir `SESSION_SECRET`. Şifre depoda durmaz, sadece Vercel'de.
 
-## Proje yapısı
-
-```
-├── backend/
-│   ├── config.py       # .env ayarları
-│   ├── curriculum.json # ders programı: aşamalar, dersler, kelimeler, sorular
-│   ├── curriculum.py   # programı yükler ve doğrular
-│   ├── ai_service.py   # prompt'lar + Groq/Ollama çağrısı + düzeltmeleri cümleye bağlama
-│   ├── stt_service.py  # Groq Whisper ile konuşma tanıma
-│   ├── auth.py         # şifre kapısı (SITE_PASSWORD)
-│   ├── tts_service.py  # Kokoro 1.0 ve Supertonic 3 ile yerel seslendirme
-│   └── main.py         # FastAPI: /api/curriculum, /api/lesson/*, /api/chat, /api/stt, /api/login + statik dosyalar
-├── frontend/
-│   ├── index.html      # arayüz: ders tabelası, konuşma metni, mikrofon şeridi, ayarlar
-│   ├── paint.css       # ortak tasarım katmanı (tek mürekkep, gündüz/gece)
-│   ├── style.css       # uygulama ekranları
-│   ├── app.js          # kayıt, sesli okuma, düzeltme önerileri, ders akışı
-│   ├── login.html/.css/.js  # şifre sayfası
-│   └── fonts/          # Atkinson Hyperlegible Next, Yellowtail (lisanslarıyla)
-├── api/index.py        # Vercel giriş noktası
-├── vercel.json, .vercelignore, public/robots.txt
-├── run.py              # sunucuyu başlatır
-├── download_models.py  # TTS modellerini önceden indirir
-├── start.bat / start.sh
-├── requirements.txt          # sunucu çekirdeği (Vercel)
-├── requirements-voices.txt   # çekirdek + yerel sesler
-└── .env.example
-```
-
-## API
+### API
 
 | Uç nokta | Açıklama |
 |---|---|
@@ -190,48 +207,45 @@ Vercel'de tanımlanacak ortam değişkenleri:
 | `GET /api/tts/voices` | Kullanılabilir ses motorları ve sesleri |
 | `POST /api/tts` | `{engine, voice, text, speed}` → WAV ses |
 
-Örnek ders cevabı (`POST /api/lesson/chat`):
+Windows uygulamasında ayrıca `POST /api/key` (anahtarı kaydeder), `GET /api/update` ve
+`POST /api/update/install` vardır; sitede bu uç noktalar 404 döner.
 
-```json
-{
-  "reply": "Actually, Jupiter is the largest planet, not Saturn. More than 1,300 Earths could fit inside it.",
-  "edits": [],
-  "answered": true,
-  "step": 5,
-  "total": 5,
-  "question": "",
-  "finished": true,
-  "closing": "That was the last question. Well done, you have completed the lesson \"Our Solar System\"!",
-  "summary": "You explained your ideas clearly. Next time, practise comparatives like 'bigger than'."
-}
+### Proje yapısı
+
 ```
-
-Serbest sohbet: `POST /api/chat`
-
-```json
-{
-  "message": "yesterday i go to park with my dog",
-  "history": [{"role": "assistant", "content": "Hi, I'm Emma! How are you doing today?"}],
-  "mode": "grammar",
-  "level": "intermediate",
-  "personality": "teacher"
-}
-```
-
-Cevap:
-
-```json
-{
-  "reply": "That sounds lovely! What's your dog's name?",
-  "edits": [
-    {"start": 12, "end": 14, "original": "go", "replacement": "went", "type": "grammar",
-     "why": "Use the past tense for something that happened yesterday."},
-    {"start": 15, "end": 22, "original": "to park", "replacement": "to the park", "type": "grammar",
-     "why": "Say 'the park' when you mean one particular park."}
-  ],
-  "corrected": "yesterday i went to the park with my dog",
-  "explanation": "Use the past tense for something that happened yesterday. Say 'the park' when you mean one particular park."
-}
+├── backend/
+│   ├── config.py       # .env ayarları
+│   ├── curriculum.json # ders programı: aşamalar, dersler, kelimeler, sorular
+│   ├── curriculum.py   # programı yükler ve doğrular
+│   ├── ai_service.py   # prompt'lar + Groq/Ollama çağrısı + düzeltmeleri cümleye bağlama
+│   ├── stt_service.py  # Groq Whisper ile konuşma tanıma
+│   ├── auth.py         # şifre kapısı (SITE_PASSWORD)
+│   ├── tts_service.py  # Groq Orpheus, Kokoro 1.0 ve Supertonic 3 ile seslendirme
+│   ├── desktop.py      # Windows uygulamasında Groq anahtarını kaydeder
+│   ├── updates.py      # Windows uygulaması için GitHub'da yeni sürüm arar ve kurar
+│   ├── version.py      # uygulamanın sürümü
+│   └── main.py         # FastAPI: /api/curriculum, /api/lesson/*, /api/chat, /api/stt, /api/login + statik dosyalar
+├── frontend/
+│   ├── index.html      # arayüz: ders tabelası, konuşma metni, mikrofon şeridi, ayarlar
+│   ├── paint.css       # ortak tasarım katmanı (tek mürekkep, gündüz/gece)
+│   ├── style.css       # uygulama ekranları
+│   ├── app.js          # kayıt, sesli okuma, düzeltme önerileri, ders akışı
+│   ├── login.html/.css/.js  # şifre sayfası
+│   ├── download.html/.css/.js  # /download: Windows uygulamasının son sürümü
+│   └── fonts/          # Atkinson Hyperlegible Next, Yellowtail (lisanslarıyla)
+├── desktop/
+│   ├── launcher.py     # Windows uygulaması: sunucuyu başlatır, pencereyi açar
+│   ├── EnglishPractice.spec  # PyInstaller
+│   └── installer.iss   # Inno Setup kurulum sihirbazı ve ses seçimi
+├── docs/               # README görselleri
+├── api/index.py        # Vercel giriş noktası
+├── vercel.json, .vercelignore, public/robots.txt
+├── run.py              # sunucuyu başlatır
+├── download_models.py  # TTS modellerini önceden indirir
+├── start.bat / start.sh
+├── requirements.txt          # sunucu çekirdeği (Vercel)
+├── requirements-voices.txt   # çekirdek + yerel sesler
+└── .env.example
 ```
 
 ## Sık karşılaşılan sorunlar
@@ -240,3 +254,23 @@ Cevap:
 - **"The microphone is blocked":** Adres çubuğundaki kilit simgesinden mikrofon iznini açın.
 - **Mikrofon başka cihazdan/ağdan açılmıyor:** Tarayıcılar mikrofonu sadece `https://` veya `localhost` üzerinde açar.
 - **Cevap yerine "AI provider error":** `.env` içindeki API anahtarını ya da Ollama'nın çalıştığını (`ollama list`) kontrol edin.
+
+## Durum
+
+Site ve Windows uygulaması gerçek Groq anahtarıyla uçtan uca denendi: dersler, serbest sohbet,
+mikrofon, düzeltmeler, üç ses motoru ve kurulum sihirbazı. Uygulama henüz imzalı değil ve sadece
+Windows 10/11 64-bit için derleniyor. Bir şey ters giderse
+[issue açın](https://github.com/Cagla-CAGLAYAN/EnglishPracticeBot/issues); Windows'ta `%LOCALAPPDATA%\EnglishPractice\app.log`
+dosyası ne olduğunu gösterir.
+
+## Lisans
+
+Deponun kendi lisans dosyası henüz yok. İçinde kullanılan parçaların lisansları:
+
+- Kokoro 1.0 modeli Apache 2.0, [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) MIT.
+- Supertonic 3 modeli BigScience OpenRAIL-M, kodu MIT.
+- Windows paketindeki [phonemizer](https://github.com/bootphon/phonemizer) ve espeak-ng GPL-3.0;
+  kaynak kodları bu depoda ve yayıncılarında açık.
+- Yazı tipleri: Atkinson Hyperlegible Next SIL Open Font License, Yellowtail Apache 2.0 (`frontend/fonts/`).
+
+[algsoch/english_bot](https://github.com/algsoch/english_bot) örnek alınarak başladı.
