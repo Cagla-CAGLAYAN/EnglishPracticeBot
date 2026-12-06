@@ -20,7 +20,7 @@ from .config import settings
 COOKIE_NAME = "epb_session"
 
 # Paths reachable without logging in (the login page and what it loads)
-PUBLIC_PATHS = {"/login", "/login.html", "/api/login", "/api/health", "/favicon.svg", "/robots.txt"}
+PUBLIC_PATHS = {"/login", "/login.html", "/api/login", "/api/health", "/favicon.ico", "/robots.txt"}
 PUBLIC_PREFIXES = ("/fonts/", "/login.css", "/login.js", "/paint.css")
 
 
