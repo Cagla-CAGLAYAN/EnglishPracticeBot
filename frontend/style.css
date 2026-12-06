@@ -600,11 +600,12 @@ main { min-height: 0; outline: none; }
 @media (max-width: 720px) {
   .top { gap: 0.25rem 1rem; padding-bottom: 0.4rem; }
   .mark { font-size: 1.7rem; }
-  .top-tools { gap: 0.25rem; }
+  .top-tools { gap: 0.25rem 0.75rem; width: 100%; } /* its own row under the name, so the voice name fits */
   #themeBtn { display: none; }            /* colours stay in Settings on phones */
   #downloadLink { display: none; }        /* the Windows app is no use on a phone */
   .voice-pick-label { display: none; }    /* the select's own name is read out; space is short */
-  .voice-pick select { max-width: 9.5rem; min-height: 40px; font-size: 0.95rem; }
+  .voice-pick { flex: 1; min-width: 0; }
+  .voice-pick select { width: 100%; max-width: none; min-height: 40px; font-size: 0.95rem; }
   .views { order: 3; width: 100%; }
   .view-tab { flex: 1; }
   body.is-talking .views { display: none; } /* "All lessons" in the talk header does the same job */
