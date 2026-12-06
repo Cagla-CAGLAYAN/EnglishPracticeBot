@@ -11,3 +11,4 @@ dist/
 build/
 desktop/
 *.spec
+design-options
