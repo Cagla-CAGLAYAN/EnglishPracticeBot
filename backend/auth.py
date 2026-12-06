@@ -65,7 +65,11 @@ class PasswordGate(BaseHTTPMiddleware):
         if not gate_enabled() or is_public(request.url.path):
             return await call_next(request)
         if token_valid(request.cookies.get(COOKIE_NAME, "")):
-            return await call_next(request)
+            response = await call_next(request)
+            # pages behind the gate must not be kept by the browser, or after logging out
+            # the app would still open from the cache until its first API call fails
+            response.headers.setdefault("Cache-Control", "private, no-cache")
+            return response
         if request.url.path.startswith("/api/"):
             return JSONResponse({"detail": "Please log in again."}, status_code=401)
         return RedirectResponse("/login", status_code=303)
