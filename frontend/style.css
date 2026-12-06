@@ -130,8 +130,8 @@ main { min-height: 0; outline: none; }
   font-family: var(--script); font-size: 1.3rem; line-height: 1;
 }
 .ruler li .fill { position: absolute; left: 3px; right: 3px; bottom: 3px; height: 12px; border-radius: 2px; }
-.ruler li.done .fill { background: var(--ink); }
-.ruler li.next .fill { background: var(--hatch); outline: 2px solid var(--ink); outline-offset: -2px; }
+.ruler li.is-done .fill { background: var(--ink); }
+.ruler li.is-next .fill { background: var(--hatch); outline: 2px solid var(--ink); outline-offset: -2px; }
 
 .ruler-text { font-weight: 700; }
 

@@ -806,8 +806,8 @@
         li.append(n);
         lastStage = lesson.stage;
       }
-      if (done[lesson.id]) li.classList.add("done");
-      else if (next && next.id === lesson.id) li.classList.add("next");
+      if (done[lesson.id]) li.classList.add("is-done");
+      else if (next && next.id === lesson.id) li.classList.add("is-next");
       const fill = document.createElement("span");
       fill.className = "fill";
       const sr = document.createElement("span");
