@@ -65,6 +65,22 @@ body {
 .voice-pick { display: flex; align-items: center; gap: 0.45rem; font-weight: 700; }
 .voice-pick select { min-height: 40px; max-width: 15rem; padding: 0.25rem 2rem 0.25rem 0.6rem; font-weight: 650; }
 
+/* Desktop app: a newer version is out. One quiet line under the tabs, inside the top bar,
+   so it never covers a lesson and the talking view's height still follows the bar.
+   order: below .views, which moves to its own row on phones. */
+.update-bar {
+  order: 4;
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding-top: 0.4rem;
+  border-top: 2px solid var(--ink-line);
+}
+.update-text { font-weight: 700; margin-right: auto; }
+.update-actions { display: flex; align-items: center; gap: 0.75rem; }
+
 main { min-height: 0; outline: none; }
 
 /* ================= Program board ================= */

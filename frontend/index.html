@@ -38,6 +38,13 @@
       <button id="themeBtn" type="button" class="btn-text"></button>
       <button id="settingsBtn" type="button" class="btn-text" aria-haspopup="dialog">Settings</button>
     </div>
+    <div class="update-bar" id="updateBar" hidden>
+      <p class="update-text" id="updateText" role="status"></p>
+      <div class="update-actions">
+        <button id="updateNow" class="btn-line" type="button">Update now</button>
+        <button id="updateLater" class="btn-text" type="button">Later</button>
+      </div>
+    </div>
   </header>
 
   <main id="main" tabindex="-1">
@@ -208,6 +215,13 @@
         <legend>This device</legend>
         <p class="field-note">You stay logged in on this browser for 30 days.</p>
         <button id="logoutBtn" class="btn-line" type="button">Log out</button>
+      </fieldset>
+
+      <fieldset id="updateSet" hidden>
+        <legend>Updates</legend>
+        <p class="field-note" id="versionLine"></p>
+        <button id="checkUpdate" class="btn-line" type="button">Check for updates</button>
+        <p id="updateNote" class="field-note" role="status"></p>
       </fieldset>
     </form>
   </dialog>
