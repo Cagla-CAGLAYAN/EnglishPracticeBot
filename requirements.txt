@@ -1,3 +1,4 @@
+# Server core. This is all the hosted (Vercel) version installs.
 fastapi>=0.115
 uvicorn[standard]>=0.32
 pydantic>=2.7
@@ -5,8 +6,3 @@ pydantic-settings>=2.4
 python-dotenv>=1.0
 groq>=0.11
 ollama>=0.4
-
-# Local neural text-to-speech (optional voices: Kokoro 1.0, Supertonic 3)
-kokoro-onnx>=0.4
-supertonic>=1.3
-soundfile>=0.12
