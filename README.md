@@ -17,7 +17,7 @@ Sesli İngilizce konuşma eğitimi programı. Bot, aşamalı bir **ders program�
 ```
 
 1. **Konuşma → Metin (STT):** Mikrofon şeridine basınca ses kaydedilir; şeritte sesinizin seviyesi ve süresi canlı çizilir. Siz susunca (1,4 sn) kayıt kendiliğinden biter ve ses Groq'un Whisper modeline gönderilir. Her tarayıcıda ve masaüstü uygulamasında aynı çalışır.
-2. **Metin → AI:** Backend; dersin notlarını, anahtar kelimelerini ve o anki soruyu içeren bir öğretmen prompt'u hazırlar ve son mesajlarla birlikte modele gönderir. Model `{"correction", "answered", "reply"}` biçiminde JSON döner. `answered` true ise backend programdaki **sıradaki soruyu** ekler; false ise (soru sorduysanız, anlamadıysanız) aynı soruda kalınır. Soru sırası modelin elinde değil, programdadır.
+2. **Metin → AI:** Backend; dersin notlarını, anahtar kelimelerini ve o anki soruyu içeren bir öğretmen prompt'u hazırlar ve son mesajlarla birlikte modele gönderir. Model `{"edits", "answered", "reply"}` biçiminde JSON döner. `answered` true ise backend programdaki **sıradaki soruyu** ekler; false ise (soru sorduysanız, anlamadıysanız) aynı soruda kalınır. Soru sırası modelin elinde değil, programdadır.
 3. **AI cevabı → Ekran + Ses (TTS):** Cevap ve sıradaki soru konuşma metnine eklenir ve sesli okunur. Düzeltmeler sadece ekranda gösterilir, okunmaz.
 
 ### Düzeltmeler (Grammarly tarzı)
@@ -195,7 +195,7 @@ Vercel'de tanımlanacak ortam değişkenleri:
 ```json
 {
   "reply": "Actually, Jupiter is the largest planet, not Saturn. More than 1,300 Earths could fit inside it.",
-  "correction": "",
+  "edits": [],
   "answered": true,
   "step": 5,
   "total": 5,
