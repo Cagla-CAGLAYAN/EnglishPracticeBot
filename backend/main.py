@@ -13,8 +13,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, stt_service, tts_service
-from .ai_service import MODES, PERSONAS, get_ai_service
+from . import auth, desktop, stt_service, tts_service
+from .ai_service import MODES, PERSONAS, ai_ready, get_ai_service
 from .config import settings
 from .curriculum import get_lesson, load_curriculum, public_curriculum
 
@@ -72,6 +72,10 @@ class ChatResponse(BaseModel):
 
 class LoginRequest(BaseModel):
     password: str = Field(max_length=200)
+
+
+class KeyRequest(BaseModel):
+    key: str = Field(max_length=200)
 
 
 class GreetingRequest(BaseModel):
@@ -144,7 +148,24 @@ def options():
         "personalities": list(PERSONAS),
         "stt": stt_service.available() is None,
         "gate": auth.gate_enabled(),
+        "desktop": settings.DESKTOP,
+        "ai": ai_ready(),
     }
+
+
+@app.post("/api/key")
+async def save_key(req: KeyRequest):
+    """Desktop app only: save the learner's Groq key (the hosted version sets it in its env)."""
+    if not settings.DESKTOP:
+        raise HTTPException(status_code=404, detail="Not found")
+    try:
+        await run_in_threadpool(desktop.save_groq_key, req.key)
+    except desktop.KeyRejected as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("Saving the key failed")
+        raise HTTPException(status_code=502, detail=f"Couldn't reach Groq to check the key: {exc}") from exc
+    return {"ok": True}
 
 
 @app.post("/api/login")
