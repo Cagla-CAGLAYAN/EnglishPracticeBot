@@ -1,0 +1,72 @@
+/* Login gate. The painted word runs off the right edge like a sign seen from the corridor. */
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  overflow-x: hidden;
+}
+
+.gate-head {
+  overflow: hidden;
+  padding-top: clamp(1rem, 4vh, 3rem);
+}
+
+.gate-word {
+  font-family: var(--script);
+  font-size: clamp(6.5rem, 26vw, 22rem);
+  line-height: 0.8;
+  white-space: nowrap;
+  margin-left: clamp(1rem, 8vw, 7rem);
+  margin-right: -30vw;            /* cropped by the right edge on purpose */
+  transform: rotate(-4deg);
+  transform-origin: left center;
+  filter: url(#brush);
+  user-select: none;
+}
+
+.gate {
+  display: flex;
+  align-items: flex-start;
+  padding: clamp(1.5rem, 5vh, 3.5rem) clamp(1.25rem, 8vw, 7rem) 2rem;
+}
+
+.gate-form {
+  width: min(100%, 26rem);
+  display: grid;
+  gap: 0.6rem;
+}
+
+.gate-form h1 {
+  font-size: clamp(1.6rem, 2.4vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.gate-note {
+  color: var(--ink-soft);
+  margin-bottom: 0.9rem;
+  max-width: 34ch;
+}
+
+.gate-form label { font-weight: 700; }
+
+.gate-error {
+  min-height: 1.6em;
+  font-weight: 700;
+}
+.gate-error:not(:empty)::before { content: "✗ "; }
+
+.gate-form .btn-paint { justify-self: start; min-width: 10rem; }
+
+.gate-foot {
+  padding: 1.25rem clamp(1.25rem, 8vw, 7rem) 1.75rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  border-top: 2px solid var(--ink-line);
+}
+
+@media (max-width: 560px) {
+  .gate-word { margin-left: 0.75rem; }
+}

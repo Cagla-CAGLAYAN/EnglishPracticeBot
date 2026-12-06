@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Log in · English Practice Bot</title>
+  <script>
+    try { const t = localStorage.getItem("epb-theme"); if (t === "day" || t === "night") document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="preload" href="fonts/yellowtail-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="paint.css">
+  <link rel="stylesheet" href="login.css">
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+    <filter id="brush" x="-5%" y="-10%" width="110%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035 0.09" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+
+  <header class="gate-head">
+    <p class="gate-word" aria-hidden="true">Speak up</p>
+  </header>
+
+  <main class="gate">
+    <form id="loginForm" class="gate-form" novalidate>
+      <h1>English Practice Bot</h1>
+      <p class="gate-note">A private board for speaking practice with Emma. Enter the password you were given.</p>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+      <p id="error" class="gate-error" role="alert"></p>
+      <button id="submit" class="btn-paint" type="submit">Come in</button>
+    </form>
+  </main>
+
+  <footer class="gate-foot">
+    <p>What you say is sent to Groq to be written down and answered. Your lesson progress stays in this browser.</p>
+  </footer>
+  <script src="login.js" defer></script>
+</body>
+</html>
