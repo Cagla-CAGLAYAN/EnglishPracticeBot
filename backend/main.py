@@ -52,10 +52,21 @@ class ChatRequest(BaseModel):
     personality: str = "teacher"
 
 
+class Edit(BaseModel):
+    """One suggestion on the learner's own words: text[start:end] -> replacement."""
+    start: int
+    end: int
+    original: str
+    replacement: str
+    type: str            # "grammar" | "word choice" | "spelling"
+    why: str = ""
+
+
 class ChatResponse(BaseModel):
     reply: str
+    edits: List[Edit] = Field(default_factory=list)
     correction: str = ""
-    corrected: str = ""      # learner's message in correct English ("" = no mistake)
+    corrected: str = ""      # learner's message with the edits applied ("" = no mistake)
     explanation: str = ""
 
 
@@ -91,6 +102,7 @@ class LessonChatRequest(BaseModel):
 
 class LessonChatResponse(BaseModel):
     reply: str
+    edits: List[Edit] = Field(default_factory=list)
     correction: str = ""
     corrected: str = ""
     explanation: str = ""
@@ -250,6 +262,7 @@ async def lesson_chat(req: LessonChatRequest):
     finished = next_step >= total
     return LessonChatResponse(
         reply=result["reply"],
+        edits=result["edits"],
         correction=result["correction"],
         corrected=result["corrected"],
         explanation=result["explanation"],
