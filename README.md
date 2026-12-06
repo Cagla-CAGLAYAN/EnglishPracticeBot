@@ -8,17 +8,23 @@ Sesli İngilizce konuşma eğitimi programı. Bot, aşamalı bir **ders program�
 
 ```
  🎤 Kullanıcı konuşur
-     │  Speech-to-Text  (tarayıcının Web Speech API'si – SpeechRecognition)
+     │  MediaRecorder ile kayıt  ──POST /api/stt──►  Groq Whisper (whisper-large-v3-turbo)
      ▼
  📝 Metin  ──POST /api/chat──►  FastAPI backend  ──►  AI modeli (Groq veya Ollama)
                                                         │
  🔊 Cevap sesli okunur  ◄── Text-to-Speech ◄── 💬 Cevap metni ekrana yazılır
-     (speechSynthesis)                           + gramer düzeltmesi
+     (cihaz sesi veya Kokoro / Supertonic)        + cümlenin üzerinde düzeltme önerileri
 ```
 
-1. **Konuşma → Metin (STT):** Tarayıcıdaki `SpeechRecognition` API'si konuşmanızı canlı olarak yazıya çevirir. Siz durunca metin otomatik gönderilir.
+1. **Konuşma → Metin (STT):** Mikrofon şeridine basınca ses kaydedilir; şeritte sesinizin seviyesi ve süresi canlı çizilir. Siz susunca (1,4 sn) kayıt kendiliğinden biter ve ses Groq'un Whisper modeline gönderilir. Her tarayıcıda ve masaüstü uygulamasında aynı çalışır.
 2. **Metin → AI:** Backend; dersin notlarını, anahtar kelimelerini ve o anki soruyu içeren bir öğretmen prompt'u hazırlar ve son mesajlarla birlikte modele gönderir. Model `{"correction", "answered", "reply"}` biçiminde JSON döner. `answered` true ise backend programdaki **sıradaki soruyu** ekler; false ise (soru sorduysanız, anlamadıysanız) aynı soruda kalınır. Soru sırası modelin elinde değil, programdadır.
-3. **AI cevabı → Ekran + Ses (TTS):** Cevap ve sıradaki soru sohbet balonunda gösterilir ve `speechSynthesis` ile sesli okunur. Düzeltme sadece ekranda gösterilir, okunmaz.
+3. **AI cevabı → Ekran + Ses (TTS):** Cevap ve sıradaki soru konuşma metnine eklenir ve sesli okunur. Düzeltmeler sadece ekranda gösterilir, okunmaz.
+
+### Düzeltmeler (Grammarly tarzı)
+
+Bot cümlenizi baştan yazmaz. Model yalnızca küçük düzeltmeler döner: cümlenizden **birebir kopyalanmış** kelimeler (`from`), önerisi (`to`), türü (`grammar`, `word choice`, `spelling`) ve kısa bir nedeni (`why`). Sunucu her düzeltmeyi cümlenizdeki yerine bağlar; cümlede geçmeyen, birbiriyle çakışan veya sadece noktalama/büyük harf değiştiren öneriler atılır.
+
+Ekranda kendi cümleniz olduğu gibi kalır; sorunlu kelimelerin altı çizilir (düz çizgi = dilbilgisi, dalgalı = kelime seçimi, noktalı = yazım). Her çizginin bir öneri kartı vardır; **Apply** kelimeyi yerinde değiştirir, eskisi üstü çizili olarak görünür kalır. **Apply all** hepsini uygular.
 
 ## Ders programı
 
@@ -42,20 +48,22 @@ Dersler `backend/curriculum.json` dosyasındadır; kod değiştirmeden yeni ders
 
 ## Özellikler
 
-- 🎤 Sesli giriş (canlı transkript), istenirse klavyeyle de yazılabilir
+- 🎤 Sesli giriş (Groq Whisper), konuşma bitince kendiliğinden durur; istenirse klavyeyle de yazılabilir
+- ✍️ Grammarly tarzı geri bildirim: kendi cümlenizin üzerinde altı çizili hatalar, öneri kartları, Apply / Apply all
+- 🔒 Web sürümü için şifre kapısı (`SITE_PASSWORD`)
 - 🔊 Cevapların sesli okunması; 3 ses motoru (tarayıcı sesi, **Kokoro 1.0**, **Supertonic 3**), ses ve konuşma hızı seçimi, "Preview" ve "Listen again" butonları
-- ✍️ Hatalı cümlelerin düzeltilmiş hâli ve kısa açıklaması
 - 📚 12 derslik, 4 aşamalı eğitim programı ve ilerleme takibi
 - 🗣️ Serbest sohbet sekmesi (Free talk): Grammar, Vocabulary, Travel, Business konuları
 - 🎭 3 partner: **Emma** (öğretmen), **Jake** (arkadaş), **Sarah** (iş görüşmecisi, serbest sohbette)
 - 📶 3 seviye: Beginner, Intermediate, Advanced
 - 🙌 Eller serbest mod: bot konuşmasını bitirince mikrofon otomatik tekrar açılır
 - 🔇 Yankı önleme: bot konuşurken mikrofon dinlemez
-- ⌨️ Boşluk tuşu ile mikrofonu aç/kapat
+- ⌨️ Boşluk tuşu ile mikrofonu aç/kapat, Esc ile dinlemeyi veya konuşmayı kes
+- 🌗 Gündüz / gece renkleri (cihaza uyar ya da elle seçilir)
 
 ## Kurulum
 
-Gereksinimler: **Python 3.9+** ve **Google Chrome** ya da **Microsoft Edge** (konuşma tanıma bu tarayıcılarda çalışır).
+Gereksinimler: **Python 3.9+** ve güncel bir tarayıcı. Sesli cevap için bir **Groq API anahtarı** gerekir (konuşma tanıma Groq Whisper ile yapılır); anahtar yoksa cevaplar yazılarak verilir.
 
 ### 1. Yapay zekâ sağlayıcısını seçin
 
@@ -79,7 +87,7 @@ ollama pull llama3.1:8b
 python -m venv .venv
 # Windows:  .venv\Scripts\activate
 # macOS/Linux:  source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-voices.txt   # sunucu + yerel sesler (Kokoro, Supertonic)
 cp .env.example .env        # Windows: copy .env.example .env
 # .env dosyasını düzenleyin
 python run.py
@@ -103,6 +111,19 @@ Ayarlar → **Voice engine** menüsünden seçilir; seçilen motor ve ses taray�
 - Neural motor hata verirse bot otomatik olarak tarayıcı sesine geçer.
 - Lisanslar: Kokoro modeli Apache 2.0; Supertonic 3 modeli OpenRAIL-M (kod MIT).
 
+## Web'de yayınlama (Vercel)
+
+Proje tek bir Python fonksiyonu olarak Vercel'de çalışır (`api/index.py`, `vercel.json`). Vercel sadece `requirements.txt`'i kurar (yerel ses modelleri yoktur; web'de cihazın kendi sesleri kullanılır). Sadece `public/` klasörü statik olarak sunulur; arayüz ve ders dosyaları şifre kapısının arkasında, fonksiyon üzerinden gelir.
+
+Vercel'de tanımlanacak ortam değişkenleri:
+
+| Değişken | Değer |
+|---|---|
+| `AI_PROVIDER` | `groq` |
+| `GROQ_API_KEY` | Groq anahtarı |
+| `SITE_PASSWORD` | giriş şifresi |
+| `SESSION_SECRET` | uzun rastgele bir metin (giriş çerezini imzalar) |
+
 ## Ayarlar (`.env`)
 
 | Değişken | Açıklama | Varsayılan |
@@ -110,6 +131,11 @@ Ayarlar → **Voice engine** menüsünden seçilir; seçilen motor ve ses taray�
 | `AI_PROVIDER` | `groq` veya `ollama` | `groq` |
 | `GROQ_API_KEY` | Groq API anahtarı | – |
 | `GROQ_MODEL` | Groq modeli | `llama-3.3-70b-versatile` |
+| `GROQ_STT_MODEL` | Konuşma tanıma modeli | `whisper-large-v3-turbo` |
+| `STT_LANGUAGE` | Konuşma tanıma dili | `en` |
+| `SITE_PASSWORD` | Doluysa site şifreyle açılır | – (kapalı) |
+| `SESSION_SECRET` | Giriş çerezini imzalayan gizli metin | şifreden türetilir |
+| `SESSION_DAYS` | Girişin geçerli olduğu gün sayısı | `30` |
 | `OLLAMA_HOST` | Ollama adresi | `http://localhost:11434` |
 | `OLLAMA_MODEL` | Ollama modeli | `llama3.1:8b` |
 | `TEMPERATURE` | Yaratıcılık (0–1) | `0.8` |
@@ -129,17 +155,25 @@ Ayarlar → **Voice engine** menüsünden seçilir; seçilen motor ve ses taray�
 │   ├── config.py       # .env ayarları
 │   ├── curriculum.json # ders programı: aşamalar, dersler, kelimeler, sorular
 │   ├── curriculum.py   # programı yükler ve doğrular
-│   ├── ai_service.py   # prompt'lar + Groq/Ollama çağrısı + JSON ayrıştırma
+│   ├── ai_service.py   # prompt'lar + Groq/Ollama çağrısı + düzeltmeleri cümleye bağlama
+│   ├── stt_service.py  # Groq Whisper ile konuşma tanıma
+│   ├── auth.py         # şifre kapısı (SITE_PASSWORD)
 │   ├── tts_service.py  # Kokoro 1.0 ve Supertonic 3 ile yerel seslendirme
-│   └── main.py         # FastAPI: /api/curriculum, /api/lesson/*, /api/chat + statik dosyalar
+│   └── main.py         # FastAPI: /api/curriculum, /api/lesson/*, /api/chat, /api/stt, /api/login + statik dosyalar
 ├── frontend/
-│   ├── index.html      # arayüz
-│   ├── style.css       # stil (açık/koyu tema)
-│   └── app.js          # Speech-to-Text, Text-to-Speech, sohbet mantığı
+│   ├── index.html      # arayüz: ders tabelası, konuşma metni, mikrofon şeridi, ayarlar
+│   ├── paint.css       # ortak tasarım katmanı (tek mürekkep, gündüz/gece)
+│   ├── style.css       # uygulama ekranları
+│   ├── app.js          # kayıt, sesli okuma, düzeltme önerileri, ders akışı
+│   ├── login.html/.css/.js  # şifre sayfası
+│   └── fonts/          # Atkinson Hyperlegible Next, Yellowtail (lisanslarıyla)
+├── api/index.py        # Vercel giriş noktası
+├── vercel.json, .vercelignore, public/robots.txt
 ├── run.py              # sunucuyu başlatır
 ├── download_models.py  # TTS modellerini önceden indirir
 ├── start.bat / start.sh
-├── requirements.txt
+├── requirements.txt          # sunucu çekirdeği (Vercel)
+├── requirements-voices.txt   # çekirdek + yerel sesler
 └── .env.example
 ```
 
@@ -151,6 +185,8 @@ Ayarlar → **Voice engine** menüsünden seçilir; seçilen motor ve ses taray�
 | `POST /api/lesson/start` | `{lesson_id}` → giriş metni + ilk soru |
 | `POST /api/lesson/chat` | `{lesson_id, step, message, history}` → tepki, düzeltme, sıradaki soru, ders bitti mi, özet |
 | `POST /api/chat` | Serbest sohbet |
+| `POST /api/stt` | Gövde: ses dosyası (`audio/webm`, `audio/mp4`…) → `{text}` |
+| `POST /api/login` / `POST /api/logout` | Şifre kapısı açıkken giriş/çıkış |
 | `GET /api/tts/voices` | Kullanılabilir ses motorları ve sesleri |
 | `POST /api/tts` | `{engine, voice, text, speed}` → WAV ses |
 
@@ -187,14 +223,20 @@ Cevap:
 ```json
 {
   "reply": "That sounds lovely! What's your dog's name?",
-  "correction": "Yesterday I went to the park with my dog. Use 'went' (past tense) for yesterday."
+  "edits": [
+    {"start": 12, "end": 14, "original": "go", "replacement": "went", "type": "grammar",
+     "why": "Use the past tense for something that happened yesterday."},
+    {"start": 15, "end": 22, "original": "to park", "replacement": "to the park", "type": "grammar",
+     "why": "Say 'the park' when you mean one particular park."}
+  ],
+  "corrected": "yesterday i went to the park with my dog",
+  "explanation": "Use the past tense for something that happened yesterday. Say 'the park' when you mean one particular park."
 }
 ```
 
 ## Sık karşılaşılan sorunlar
 
-- **Mikrofon butonu pasif:** Tarayıcınız konuşma tanımayı desteklemiyor. Chrome veya Edge kullanın (Firefox desteklemez).
-- **"Microphone access was blocked":** Adres çubuğundaki kilit simgesinden mikrofon iznini açın.
-- **"Speech recognition needs an internet connection":** Chrome konuşmayı Google sunucularında yazıya çevirir. Ollama kullansanız bile STT için internet gerekir.
+- **"Voice answers are off":** `GROQ_API_KEY` tanımlı değil. Anahtarı `.env`'e ekleyin (Ollama kullansanız bile konuşma tanıma Groq ile yapılır).
+- **"The microphone is blocked":** Adres çubuğundaki kilit simgesinden mikrofon iznini açın.
 - **Mikrofon başka cihazdan/ağdan açılmıyor:** Tarayıcılar mikrofonu sadece `https://` veya `localhost` üzerinde açar.
 - **Cevap yerine "AI provider error":** `.env` içindeki API anahtarını ya da Ollama'nın çalıştığını (`ollama list`) kontrol edin.
