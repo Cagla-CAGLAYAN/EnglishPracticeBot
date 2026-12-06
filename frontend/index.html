@@ -3,140 +3,187 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
   <title>English Practice Bot</title>
+  <script>
+    try { const t = localStorage.getItem("epb-theme"); if (t === "day" || t === "night") document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="preload" href="fonts/atkinson-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/yellowtail-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="paint.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <span class="logo" aria-hidden="true">EP</span>
-        <div>
-          <h1>English Practice Bot</h1>
-          <p class="subtitle">Learn English by talking about the world</p>
+  <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+    <filter id="brush" x="-5%" y="-10%" width="110%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035 0.09" numOctaves="2" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="top">
+    <h1 class="mark"><span class="sr-only">English Practice Bot</span><span aria-hidden="true">English Practice</span></h1>
+    <nav class="views" aria-label="Sections">
+      <button id="navLessons" type="button" class="view-tab" aria-current="page">Lessons</button>
+      <button id="navFree" type="button" class="view-tab">Free talk</button>
+    </nav>
+    <div class="top-tools">
+      <button id="themeBtn" type="button" class="btn-text"></button>
+      <button id="settingsBtn" type="button" class="btn-text" aria-haspopup="dialog">Settings</button>
+      <button id="logoutBtn" type="button" class="btn-text" hidden>Log out</button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <!-- ============ The board: the whole program ============ -->
+    <section id="programView" class="program" aria-labelledby="nextTitle">
+      <div class="next" id="nextBlock">
+        <p class="next-word" id="nextWord" aria-hidden="true"></p>
+        <div class="next-body">
+          <p class="next-kicker" id="nextKicker">Loading your lessons…</p>
+          <h2 class="next-title" id="nextTitle">&nbsp;</h2>
+          <p class="next-desc" id="nextDesc"></p>
+          <div class="next-actions">
+            <button id="startNext" class="btn-paint" type="button" hidden></button>
+            <button id="retryLoad" class="btn-line" type="button" hidden>Try loading again</button>
+          </div>
+        </div>
+        <div class="ruler-wrap">
+          <ol class="ruler" id="ruler" aria-label="Lessons done"></ol>
+          <p class="ruler-text" id="rulerText"></p>
         </div>
       </div>
-      <nav class="tabs" aria-label="Sections">
-        <button id="tabProgram" class="tab active" type="button">Program</button>
-        <button id="tabFree" class="tab" type="button">Free talk</button>
-      </nav>
-      <button id="settingsToggle" class="ghost" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
-    </header>
+      <div class="board" id="board"></div>
+    </section>
 
-    <section id="settings" class="settings" hidden>
-      <label>Partner
-        <select id="personality">
-          <option value="teacher">Emma – Teacher</option>
-          <option value="friend">Jake – Friend</option>
-          <option value="interviewer">Sarah – Job interviewer (free talk)</option>
-        </select>
-      </label>
-      <label>Your level
-        <select id="level">
-          <option value="beginner">Beginner (A1–A2)</option>
-          <option value="intermediate" selected>Intermediate (B1–B2)</option>
-          <option value="advanced">Advanced (C1–C2)</option>
-        </select>
-      </label>
-      <label>Free-talk topic
-        <select id="mode">
-          <option value="free_talk">Anything</option>
-          <option value="grammar">Grammar focus</option>
-          <option value="vocabulary">Vocabulary building</option>
-          <option value="travel">Travel English</option>
-          <option value="business">Business English</option>
-        </select>
-      </label>
-      <label>Accent (recognition)
-        <select id="recLang">
-          <option value="en-US">English (US)</option>
-          <option value="en-GB">English (UK)</option>
-          <option value="en-AU">English (Australia)</option>
-          <option value="en-IN">English (India)</option>
-        </select>
-      </label>
-      <label>Voice engine
+    <!-- ============ Talking: a lesson or free talk ============ -->
+    <section id="talkView" class="talk" hidden aria-labelledby="talkTitle">
+      <div class="talk-head">
+        <button id="backBtn" class="btn-text back" type="button">← All lessons</button>
+        <div class="talk-title">
+          <p class="talk-kicker" id="talkKicker"></p>
+          <h2 id="talkTitle"></h2>
+        </div>
+
+        <ol class="qticks" id="qticks" aria-label="Questions"></ol>
+
+        <div class="free-controls" id="freeControls" hidden>
+          <div class="seg" role="radiogroup" aria-label="Who you talk to" id="partnerGroup">
+            <label><input type="radio" name="partner" value="teacher" checked><span>Emma <small>teacher</small></span></label>
+            <label><input type="radio" name="partner" value="friend"><span>Jake <small>friend</small></span></label>
+            <label><input type="radio" name="partner" value="interviewer"><span>Sarah <small>job interview</small></span></label>
+          </div>
+          <label class="topic">Topic
+            <select id="topic">
+              <option value="free_talk">Anything</option>
+              <option value="grammar">Grammar focus</option>
+              <option value="vocabulary">New words</option>
+              <option value="travel">Travel</option>
+              <option value="business">Work and business</option>
+            </select>
+          </label>
+        </div>
+
+        <button id="notesBtn" class="btn-line notes-btn" type="button" aria-expanded="false" aria-controls="notes">Lesson notes</button>
+      </div>
+
+      <div class="talk-body">
+        <ol id="script" class="script" aria-live="polite" aria-relevant="additions"></ol>
+
+        <aside id="notes" class="notes" aria-labelledby="notesHeading">
+          <div class="notes-top">
+            <h3 id="notesHeading">Lesson notes</h3>
+            <button id="notesClose" class="btn-text notes-close" type="button">Close</button>
+          </div>
+          <section class="notes-words">
+            <h4>Key words <span id="wordCount" class="count"></span></h4>
+            <p class="hint">Use them in your answers. They get painted in when you do.</p>
+            <ul id="words" class="words"></ul>
+          </section>
+          <section>
+            <h4>Goals</h4>
+            <ul id="goals" class="goals"></ul>
+          </section>
+          <section>
+            <h4>Background</h4>
+            <p id="background" class="background"></p>
+          </section>
+        </aside>
+      </div>
+
+      <div class="dock" id="dock">
+        <button id="strip" class="strip" type="button" data-state="idle" aria-describedby="stripMeta">
+          <canvas id="trace" class="trace" aria-hidden="true"></canvas>
+          <span class="strip-label" id="stripLabel">Tap to answer</span>
+          <span class="strip-meta" id="stripMeta">or press Space</span>
+        </button>
+        <div class="dock-side">
+          <label class="switch"><input type="checkbox" id="handsFree" role="switch"><span>Hands-free</span></label>
+          <button id="typeBtn" class="btn-text" type="button" aria-expanded="false" aria-controls="typeForm">Type instead</button>
+        </div>
+        <form id="typeForm" class="type-form" hidden>
+          <label for="typeInput" class="sr-only">Your answer</label>
+          <input id="typeInput" type="text" autocomplete="off" placeholder="Write your answer in English">
+          <button class="btn-paint" type="submit">Send</button>
+        </form>
+        <p id="status" class="sr-only" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ Settings ============ -->
+  <dialog id="settings" class="settings" aria-labelledby="settingsTitle">
+    <form method="dialog" class="settings-form">
+      <div class="settings-top">
+        <h2 id="settingsTitle">Settings</h2>
+        <button class="btn-text" value="close" type="submit">Close</button>
+      </div>
+
+      <fieldset>
+        <legend>Your level</legend>
+        <div class="seg" id="levelGroup">
+          <label><input type="radio" name="level" value="beginner"><span>Beginner <small>A1–A2</small></span></label>
+          <label><input type="radio" name="level" value="intermediate" checked><span>Intermediate <small>B1–B2</small></span></label>
+          <label><input type="radio" name="level" value="advanced"><span>Advanced <small>C1–C2</small></span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Partner's voice</legend>
+        <label for="ttsEngine" id="engineLabel">Voice engine</label>
         <select id="ttsEngine">
-          <option value="browser">Browser voice (built-in)</option>
+          <option value="browser">This device's voices</option>
         </select>
-        <span id="engineNote" class="field-note"></span>
-      </label>
-      <label>Bot voice
-        <span class="inline">
+        <p id="engineNote" class="field-note"></p>
+        <label for="voice">Voice</label>
+        <div class="inline">
           <select id="voice"></select>
-          <button id="previewVoice" class="secondary small" type="button" title="Play a sample">▶ Preview</button>
-        </span>
-      </label>
-      <label>Speech rate <span id="rateValue">1.0</span>
+          <button id="previewVoice" class="btn-line" type="button">Play a sample</button>
+        </div>
+        <label for="rate">Speaking speed <output id="rateValue" for="rate">1.0×</output></label>
         <input id="rate" type="range" min="0.6" max="1.4" step="0.1" value="1">
-      </label>
-      <label class="check"><input id="autoSpeak" type="checkbox" checked> Read replies aloud</label>
-      <label class="check"><input id="handsFree" type="checkbox"> Hands-free (listen again after the bot speaks)</label>
-      <button id="resetProgress" class="ghost danger-text" type="button">Reset program progress</button>
-    </section>
+        <label class="check"><input id="autoSpeak" type="checkbox" checked> Read replies aloud</label>
+      </fieldset>
 
-    <div id="support" class="notice" hidden></div>
+      <fieldset>
+        <legend>Colours</legend>
+        <div class="seg" id="themeGroup">
+          <label><input type="radio" name="theme" value="system" checked><span>Follow device</span></label>
+          <label><input type="radio" name="theme" value="day"><span>Day</span></label>
+          <label><input type="radio" name="theme" value="night"><span>Night</span></label>
+        </div>
+      </fieldset>
 
-    <!-- Program overview -->
-    <section id="programView" class="program">
-      <div class="program-head">
-        <div>
-          <h2>Your learning program</h2>
-          <p>Each lesson teaches you about a topic, then asks you questions about it. Answer by speaking — you'll get corrections and feedback.</p>
-        </div>
-        <div class="overall">
-          <div class="overall-label"><span id="overallText">0 / 0 lessons</span></div>
-          <div class="bar"><div id="overallBar" class="bar-fill"></div></div>
-          <button id="continueBtn" class="primary" type="button" hidden>Continue</button>
-        </div>
-      </div>
-      <div id="stages"></div>
-    </section>
+      <fieldset>
+        <legend>Progress</legend>
+        <p class="field-note">Your finished lessons are saved in this browser only.</p>
+        <button id="resetProgress" class="btn-line" type="button">Clear finished lessons</button>
+      </fieldset>
+    </form>
+  </dialog>
 
-    <!-- Conversation (lesson or free talk) -->
-    <section id="chatView" class="chatview" hidden>
-      <div id="lessonBar" class="lessonbar" hidden>
-        <button id="backBtn" class="ghost small" type="button">← Program</button>
-        <div class="lessoninfo">
-          <span id="lessonCategory" class="tag"></span>
-          <strong id="lessonTitle"></strong>
-        </div>
-        <div class="lessonprogress">
-          <span id="lessonStep"></span>
-          <div class="bar"><div id="lessonBarFill" class="bar-fill"></div></div>
-        </div>
-        <button id="notesToggle" class="ghost small" type="button" aria-expanded="false" aria-controls="lessonNotes">Lesson notes</button>
-      </div>
-      <div id="lessonNotes" class="notes" hidden>
-        <div class="notes-col">
-          <h3>Goals</h3>
-          <ul id="notesObjectives"></ul>
-          <h3>Background</h3>
-          <p id="notesText"></p>
-        </div>
-        <div class="notes-col">
-          <h3>Key words <span class="hint">— try to use them! <span id="vocabCount"></span></span></h3>
-          <ul id="notesVocab" class="vocab"></ul>
-        </div>
-      </div>
-
-      <main id="chat" class="chat" aria-live="polite"></main>
-
-      <footer class="composer">
-        <div id="liveTranscript" class="live" aria-live="polite"></div>
-        <div class="row">
-          <button id="micBtn" class="mic" type="button" aria-label="Start speaking">
-            <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2Z"/></svg>
-          </button>
-          <form id="textForm" class="textform">
-            <input id="textInput" type="text" placeholder="…or type your answer" autocomplete="off">
-            <button type="submit" class="secondary">Send</button>
-          </form>
-        </div>
-        <p id="status" class="status">Press the microphone (or Space) and start speaking.</p>
-      </footer>
-    </section>
-  </div>
-  <script src="app.js"></script>
+  <script src="app.js" defer></script>
 </body>
 </html>
