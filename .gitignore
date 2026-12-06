@@ -14,3 +14,7 @@ models/
 # desktop build output
 build/
 dist/
+.vercel/
+
+.vercel
+.env*
