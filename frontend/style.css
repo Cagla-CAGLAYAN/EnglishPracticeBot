@@ -328,6 +328,63 @@ main { min-height: 0; outline: none; }
 }
 .fix-why { font-size: 0.95rem; color: var(--ink-soft); }
 
+/* Proofreading marks: the line style says the kind of problem (one ink, so no colour code).
+   solid = grammar, wavy = word choice, dotted = spelling */
+.fix-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.fix-head .btn-text { min-height: 36px; font-size: 0.92rem; }
+
+.issue, .sugg-type {
+  text-decoration-line: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 5px;
+  text-decoration-skip-ink: none;
+}
+.issue[data-type="word choice"], .sugg-type[data-type="word choice"] { text-decoration-style: wavy; text-decoration-thickness: 2px; }
+.issue[data-type="spelling"], .sugg-type[data-type="spelling"] { text-decoration-style: dotted; }
+
+.issue {
+  border: 0;
+  padding: 0 2px;
+  margin: 0 -2px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  border-radius: 3px;
+}
+.issue:hover, .issue.is-active { background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.issue:active { background: color-mix(in srgb, var(--ink) 28%, transparent); }
+
+.applied del { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--ink-soft); }
+.applied ins { text-decoration: none; font-weight: 800; box-shadow: inset 0 -0.5em 0 color-mix(in srgb, var(--ink) 18%, transparent); }
+
+.sugg { list-style: none; margin: 0.25rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+.sugg-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "type apply" "change apply" "why apply";
+  gap: 0.1rem 1rem;
+  align-items: center;
+  padding: 0.55rem 0.75rem;
+  border: 2px solid var(--ink-line);
+  border-radius: var(--radius);
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.sugg-item.is-active { border-color: var(--ink); background: var(--ink-wash); }
+.sugg-type { grid-area: type; justify-self: start; font-size: 0.82rem; font-weight: 800; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.sugg-change { grid-area: change; font-size: 1.1rem; }
+.sugg-change del { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--ink-soft); }
+.sugg-change ins { text-decoration: none; font-weight: 800; }
+.sugg-why { grid-area: why; font-size: 0.93rem; color: var(--ink-soft); }
+.sugg-why:empty { display: none; }
+.sugg-apply { grid-area: apply; min-height: 40px; padding: 0.35rem 0.9rem; }
+.sugg-item.is-applied { border-style: dashed; }
+.sugg-item.is-applied .sugg-apply { border-style: solid; opacity: 1; }
+
+@media (max-width: 560px) {
+  .sugg-item { gap: 0.1rem 0.6rem; padding: 0.5rem 0.6rem; }
+  .sugg-apply { padding: 0.3rem 0.6rem; min-height: 44px; }
+}
+
 .turn.is-pending .line::after {
   content: "";
   display: inline-block;
@@ -541,6 +598,8 @@ main { min-height: 0; outline: none; }
   .notes-btn { grid-column: 1 / -1; justify-self: start; min-height: 40px; padding: 0.3rem 0.8rem; }
   .free-controls { grid-column: 1 / -1; }
   .seg span { padding: 0.45rem 0.7rem; }
+  #partnerGroup span small { display: none; }  /* "Emma / Jake / Sarah" fit on one row; the kicker names the role */
+  .topic select { flex: 1; }
 
   .stage { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 2rem 0; }
   .stage-head { grid-template-columns: auto 1fr; column-gap: 1rem; align-items: end; }
