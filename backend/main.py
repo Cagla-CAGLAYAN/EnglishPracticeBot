@@ -29,7 +29,7 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 _curriculum = load_curriculum()
 logger.info("Loaded %d lessons in %d stages", len(_curriculum.lessons), len(_curriculum.stages))
 
-app = FastAPI(title="English Practice Bot", version="2.0.0")
+app = FastAPI(title="English Practice Bot", version="2.1.0")
 app.add_middleware(auth.PasswordGate)
 app.add_middleware(
     CORSMiddleware,
