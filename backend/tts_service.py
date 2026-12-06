@@ -16,8 +16,6 @@ import urllib.request
 from pathlib import Path
 from typing import Dict, List, Optional
 
-import numpy as np
-
 from .config import settings
 
 logger = logging.getLogger(__name__)
@@ -38,7 +36,9 @@ def _resolve(path: str) -> Path:
     return p if p.is_absolute() else PROJECT_DIR / p
 
 
-def _to_wav_bytes(audio: np.ndarray, sample_rate: int) -> bytes:
+def _to_wav_bytes(audio, sample_rate: int) -> bytes:
+    # numpy and soundfile come with the voice packages, which the hosted version leaves out
+    import numpy as np
     import soundfile as sf
 
     buffer = io.BytesIO()
@@ -70,7 +70,7 @@ class KokoroEngine:
         try:
             import kokoro_onnx  # noqa: F401
         except ImportError:
-            return "Python package 'kokoro-onnx' is not installed (pip install -r requirements.txt)."
+            return "Python package 'kokoro-onnx' is not installed (pip install -r requirements-voices.txt)."
         if not settings.TTS_AUTO_DOWNLOAD and not (self.model_path.exists() and self.voices_path.exists()):
             return f"Model files missing in {self.model_path.parent} (run: python download_models.py)."
         return None
@@ -131,7 +131,7 @@ class SupertonicEngine:
         try:
             import supertonic  # noqa: F401
         except ImportError:
-            return "Python package 'supertonic' is not installed (pip install -r requirements.txt)."
+            return "Python package 'supertonic' is not installed (pip install -r requirements-voices.txt)."
         if not settings.TTS_AUTO_DOWNLOAD and not (self.model_dir / "onnx").exists():
             return f"Model files missing in {self.model_dir} (run: python download_models.py)."
         return None
