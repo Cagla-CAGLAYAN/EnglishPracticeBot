@@ -1,0 +1,4 @@
+# Everything the Windows app needs, plus the tools that build it (see desktop/README.md).
+-r requirements-voices.txt
+pywebview>=5.4
+pyinstaller>=6.11
