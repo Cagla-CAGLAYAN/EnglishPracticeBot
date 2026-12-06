@@ -1660,8 +1660,62 @@
     if (e.key === "Enter") { e.preventDefault(); els.saveKey.click(); }
   });
 
+  /* ================= Desktop updates ================= */
+  // The desktop app asks GitHub for a newer version a few seconds after it starts (so the
+  // lessons load first) and offers it in one line under the tabs. The backend downloads the
+  // installer, starts it and closes the app.
+
+  const upd = {
+    bar: $("updateBar"), text: $("updateText"), now: $("updateNow"), later: $("updateLater"),
+  };
+  let offered = null;      // the release shown in the notice
+  let installing = false;
+
+  function showUpdate(info) {
+    offered = info;
+    if (installing) return;
+    upd.now.disabled = upd.later.disabled = false;
+    const text = `Version ${info.latest} is ready.`;
+    if (!upd.bar.hidden && upd.text.textContent === text) return;
+    upd.bar.hidden = false;
+    // the text goes in after the bar is shown, so screen readers announce it
+    upd.text.textContent = "";
+    requestAnimationFrame(() => { upd.text.textContent = text; });
+  }
+
+  async function checkForUpdate(force) {
+    const info = await api(`/api/update${force ? "?force=true" : ""}`);
+    if (info.available) showUpdate(info);
+    return info;
+  }
+
+  upd.later.addEventListener("click", () => {
+    upd.bar.hidden = true;
+    els.settingsBtn.focus(); // the focused button just went away
+  });
+
+  upd.now.addEventListener("click", async () => {
+    if (!offered || installing) return;
+    installing = true;
+    upd.now.disabled = upd.later.disabled = true;
+    upd.text.textContent = "Downloading the update…";
+    try {
+      await api("/api/update/install", { version: offered.latest });
+      upd.text.textContent = "The installer is starting. English Practice will close now.";
+    } catch (err) {
+      installing = false;
+      upd.text.textContent = err.message;
+      upd.now.disabled = upd.later.disabled = false;
+    }
+  });
+
+  function startUpdates() {
+    setTimeout(() => { checkForUpdate(false).catch(() => { /* no notice this time */ }); }, 3000);
+  }
+
   api("/api/options").then((o) => {
     applyOptions(o);
+    if (o.desktop) startUpdates();
     if (o.desktop && !o.ai) {
       // first start of the desktop app: nothing works without a key, so ask for it straight away
       els.keyNote.textContent = "Add your key to start.";
