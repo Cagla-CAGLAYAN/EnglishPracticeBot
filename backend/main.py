@@ -3,17 +3,22 @@ import logging
 from pathlib import Path
 from typing import List, Literal
 
-from fastapi import FastAPI, HTTPException
+import asyncio
+
+from fastapi import FastAPI, HTTPException, Request
 from fastapi import Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import auth, stt_service, tts_service
 from .ai_service import MODES, PERSONAS, get_ai_service
 from .config import settings
 from .curriculum import get_lesson, load_curriculum, public_curriculum
-from . import tts_service
+
+MAX_AUDIO_BYTES = 4 * 1024 * 1024  # about 2 minutes of Opus audio; Vercel's request limit is 4.5 MB
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
@@ -24,7 +29,8 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 _curriculum = load_curriculum()
 logger.info("Loaded %d lessons in %d stages", len(_curriculum.lessons), len(_curriculum.stages))
 
-app = FastAPI(title="English Practice Bot", version="1.0.0")
+app = FastAPI(title="English Practice Bot", version="2.0.0")
+app.add_middleware(auth.PasswordGate)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins_list,
@@ -49,6 +55,12 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     reply: str
     correction: str = ""
+    corrected: str = ""      # learner's message in correct English ("" = no mistake)
+    explanation: str = ""
+
+
+class LoginRequest(BaseModel):
+    password: str = Field(max_length=200)
 
 
 class GreetingRequest(BaseModel):
@@ -80,6 +92,8 @@ class LessonChatRequest(BaseModel):
 class LessonChatResponse(BaseModel):
     reply: str
     correction: str = ""
+    corrected: str = ""
+    explanation: str = ""
     answered: bool
     step: int            # index of the question the learner should answer next
     total: int
@@ -108,12 +122,65 @@ def _lesson_or_404(lesson_id: str):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "provider": settings.AI_PROVIDER}
+    return {"status": "ok"}
 
 
 @app.get("/api/options")
 def options():
-    return {"modes": list(MODES), "personalities": list(PERSONAS)}
+    return {
+        "modes": list(MODES),
+        "personalities": list(PERSONAS),
+        "stt": stt_service.available() is None,
+        "gate": auth.gate_enabled(),
+    }
+
+
+@app.post("/api/login")
+async def login(req: LoginRequest, request: Request):
+    if not auth.gate_enabled():
+        return {"ok": True}
+    if not auth.password_ok(req.password):
+        await asyncio.sleep(0.8)  # slows down guessing
+        raise HTTPException(status_code=401, detail="That password didn't work.")
+    response = JSONResponse({"ok": True})
+    response.set_cookie(
+        auth.COOKIE_NAME,
+        auth.make_token(),
+        max_age=settings.SESSION_DAYS * 86400,
+        httponly=True,
+        samesite="lax",
+        secure=request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https",
+        path="/",
+    )
+    return response
+
+
+@app.post("/api/logout")
+def logout():
+    response = JSONResponse({"ok": True})
+    response.delete_cookie(auth.COOKIE_NAME, path="/")
+    return response
+
+
+@app.get("/login", include_in_schema=False)
+def login_page():
+    return FileResponse(FRONTEND_DIR / "login.html", headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/stt")
+async def speech_to_text(request: Request):
+    """Body: the recorded audio file (Content-Type audio/webm, audio/mp4, ...)."""
+    audio = await request.body()
+    if len(audio) > MAX_AUDIO_BYTES:
+        raise HTTPException(status_code=413, detail="That answer was too long to send. Try a shorter one.")
+    try:
+        text = await run_in_threadpool(stt_service.transcribe, audio, request.headers.get("content-type", ""))
+    except stt_service.SttUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("Speech-to-text failed")
+        raise HTTPException(status_code=502, detail=f"Speech recognition error: {exc}") from exc
+    return {"text": text}
 
 
 @app.post("/api/greeting")
@@ -179,6 +246,8 @@ async def lesson_chat(req: LessonChatRequest):
     return LessonChatResponse(
         reply=result["reply"],
         correction=result["correction"],
+        corrected=result["corrected"],
+        explanation=result["explanation"],
         answered=answered,
         step=next_step,
         total=total,
