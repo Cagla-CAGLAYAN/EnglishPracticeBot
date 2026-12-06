@@ -45,6 +45,26 @@ LEVELS = {
     "advanced": "The learner is advanced (C1-C2). Use rich, idiomatic English.",
 }
 
+FEEDBACK_RULES = """
+FEEDBACK ON THE LEARNER'S ENGLISH ("edits") - work like a careful proofreader, not a rewriter:
+- Never rewrite the learner's message and never invent a new sentence. Point at the exact
+  words that are wrong and give the smallest fix, so the learner sees their OWN sentence
+  with marks on it.
+- Each edit is an object:
+  "from": words copied EXACTLY from the learner's message (1 to 4 words, same spelling),
+  "to":   what those words should be instead ("" to delete them),
+  "type": "grammar"     -> tense, agreement, articles, prepositions, word order, missing words
+          "word choice" -> a wrong word, or one a native speaker would not use here
+          "spelling"    -> a misspelled word (typed messages only)
+  "why":  one short sentence a learner understands, e.g. "Use the past tense for yesterday."
+- To add a missing word, include a neighbouring word in "from":
+  {"from": "want see", "to": "want to see"}.
+- Ignore punctuation and capital letters completely: the text comes from speech recognition.
+- Do not "improve" English that is already correct and natural. If there is no real
+  mistake, "edits" is an empty list [].
+- At most 4 edits, the most important first. Edits must not overlap.
+"""
+
 RESPONSE_FORMAT = """
 RULES:
 - Always reply in English, even if the learner uses another language. If they use
@@ -52,23 +72,20 @@ RULES:
 - Your reply will be read aloud, so keep it short and conversational: 1-3 sentences,
   no lists, no markdown, no emojis.
 - Always end your reply with a question or prompt that keeps the conversation going.
-- The learner's message comes from speech recognition, so ignore missing punctuation
-  and capitalisation; only correct real grammar or word-choice mistakes.
-
+""" + FEEDBACK_RULES + """
 Respond ONLY with a JSON object of this exact shape:
 {"reply": "<what you say to the learner>",
- "corrected": "<the learner's whole message rewritten in correct English, or empty string if there was no mistake>",
- "explanation": "<one very short sentence saying what was wrong, or empty string>"}
+ "edits": [{"from": "<exact words>", "to": "<fix>", "type": "grammar", "why": "<short reason>"}]}
 
 "reply" is your natural conversational answer to what the learner said (react to the
-content, then ask a follow-up question). Do NOT put the corrected sentence in "reply";
-corrections go only in "corrected" and "explanation". In "corrected", change as few
-words as possible so the learner can see exactly what changed.
+content, then ask a follow-up question). Never put corrections in "reply".
 
 Example - learner says: "yesterday i go to park with my dog"
 {"reply": "That sounds lovely! What's your dog's name, and does he like the park?",
- "corrected": "Yesterday I went to the park with my dog.",
- "explanation": "Use 'went' (past tense) for yesterday, and say 'the park'."}
+ "edits": [
+  {"from": "go", "to": "went", "type": "grammar", "why": "Use the past tense for something that happened yesterday."},
+  {"from": "to park", "to": "to the park", "type": "grammar", "why": "Say 'the park' when you mean one particular park."}
+ ]}
 """
 
 
@@ -108,29 +125,103 @@ def _normalise(text: str) -> str:
     return re.sub(r"[^a-z0-9']+", " ", (text or "").lower()).strip()
 
 
-def extract_correction(data: dict, learner_text: str) -> Dict[str, str]:
-    """
-    Return {"corrected", "explanation", "correction"} from the model's JSON.
+EDIT_TYPES = {"grammar": "grammar", "word choice": "word choice", "word-choice": "word choice",
+              "vocabulary": "word choice", "spelling": "spelling"}
+MAX_EDITS = 6
 
-    "corrected" is the learner's message in correct English (the UI marks the changed
-    words), "explanation" says why, and "correction" joins both for plain display.
-    A "correction" that only changes punctuation or capitals is dropped, because the
-    learner's text comes from speech recognition.
+
+def _words_pattern(words: str) -> Optional["re.Pattern"]:
+    parts = [re.escape(w) for w in re.findall(r"[\w']+", words)]
+    if not parts:
+        return None
+    # whole words only; any punctuation or spacing between them
+    return re.compile(r"(?<![\w'])" + r"[\s,.;:!?\"-]+".join(parts) + r"(?![\w'])", re.IGNORECASE)
+
+
+def locate_edits(raw_edits, learner_text: str) -> List[Dict[str, object]]:
     """
+    Anchor the model's edits to the learner's own words.
+
+    Each kept edit gets the character span of the words it changes, so the UI can
+    underline them in place. Edits whose "from" isn't in the learner's text, that
+    overlap another edit, or that only change punctuation or capitals are dropped.
+    """
+    if not isinstance(raw_edits, list):
+        return []
+    taken: List[tuple] = []
+    result = []
+    for item in raw_edits:
+        if not isinstance(item, dict):
+            continue
+        original = _clean(str(item.get("from") or ""))
+        replacement = _clean(str(item.get("to") or ""))
+        if not original or _normalise(original) == _normalise(replacement):
+            continue
+        pattern = _words_pattern(original)
+        if pattern is None:
+            continue
+        span = None
+        for match in pattern.finditer(learner_text):
+            if all(match.end() <= s or match.start() >= e for s, e in taken):
+                span = (match.start(), match.end())
+                break
+        if span is None:
+            continue
+        taken.append(span)
+        kind = EDIT_TYPES.get(_clean(str(item.get("type") or "")).lower(), "grammar")
+        result.append({
+            "start": span[0],
+            "end": span[1],
+            "original": learner_text[span[0]:span[1]],
+            # the span covers words only, so a trailing full stop in "to" would double up
+            "replacement": replacement.rstrip(" .,;:!"),
+            "type": kind,
+            "why": _clean(str(item.get("why") or "")),
+        })
+        if len(result) >= MAX_EDITS:
+            break
+    return sorted(result, key=lambda e: e["start"])
+
+
+def apply_edits(text: str, edits: List[Dict[str, object]]) -> str:
+    out, cursor = [], 0
+    for e in edits:
+        out.append(text[cursor:e["start"]])
+        out.append(str(e["replacement"]))
+        cursor = int(e["end"])
+    out.append(text[cursor:])
+    return re.sub(r"\s{2,}", " ", "".join(out)).strip()
+
+
+def extract_correction(data: dict, learner_text: str) -> Dict[str, object]:
+    """
+    Return the feedback on the learner's English from the model's JSON:
+    "edits" (anchored to the learner's words), "corrected" (their message with the edits
+    applied), "explanation" (the reasons) and "correction" (all of it as plain text).
+    Older answers that only give a rewritten "corrected" sentence are still accepted.
+    """
+    empty = {"edits": [], "corrected": "", "explanation": "", "correction": ""}
+    if "edits" in data:
+        edits = locate_edits(data.get("edits"), learner_text)
+        if not edits:
+            return empty
+        corrected = apply_edits(learner_text, edits)
+        explanation = " ".join(str(e["why"]) for e in edits if e["why"])
+        plain = "; ".join(f'{e["original"]} -> {e["replacement"] or "(remove)"}' for e in edits)
+        return {"edits": edits, "corrected": corrected, "explanation": explanation,
+                "correction": f"{plain}. {explanation}".strip()}
+
     corrected = _clean(str(data.get("corrected") or ""))
     explanation = _clean(str(data.get("explanation") or ""))
     legacy = _clean(str(data.get("correction") or ""))
     if not corrected and not explanation and legacy:
-        return {"corrected": "", "explanation": "", "correction": legacy}
-    if corrected and _normalise(corrected) == _normalise(learner_text):
-        return {"corrected": "", "explanation": "", "correction": ""}
+        return {**empty, "correction": legacy}
     if not corrected and not explanation:
-        return {"corrected": "", "explanation": "", "correction": ""}
-    return {
-        "corrected": corrected,
-        "explanation": explanation,
-        "correction": " ".join(part for part in (corrected, explanation) if part),
-    }
+        return empty
+    if corrected and _normalise(corrected) == _normalise(learner_text):
+        return empty
+    return {"edits": [], "corrected": corrected, "explanation": explanation,
+            "correction": " ".join(part for part in (corrected, explanation) if part)}
 
 
 def parse_model_output(raw: str, learner_text: str = "") -> Dict[str, str]:
@@ -139,7 +230,7 @@ def parse_model_output(raw: str, learner_text: str = "") -> Dict[str, str]:
     if data is None:
         # Fallback: treat the whole output as the spoken reply
         return {"reply": _clean(raw) or "Sorry, could you say that again?",
-                "correction": "", "corrected": "", "explanation": ""}
+                "edits": [], "correction": "", "corrected": "", "explanation": ""}
     return {"reply": _clean(str(data["reply"])), **extract_correction(data, learner_text)}
 
 
@@ -199,21 +290,15 @@ General rules:
 - Always write in English. Keep "reply" short (max 3 sentences) because it is read aloud:
   no lists, no markdown, no emojis.
 - Only state facts that are in the lesson notes or are common knowledge; never invent facts.
-- The learner's text comes from speech recognition, so ignore punctuation and capitalisation;
-  only correct real grammar or word-choice mistakes.
-- "corrected" and "explanation" are ONLY about the learner's English (grammar, vocabulary),
-  never about facts: a wrong answer to a fact question is handled in "reply", not here.
-  Check the learner's words carefully for grammar and word-choice mistakes
-  (verb tenses, subject-verb agreement like "it have" -> "it has", missing words like
-  "I want see" -> "I want to see", articles, prepositions). In "corrected", rewrite the
-  learner's whole message with as few changes as possible; in "explanation", say in one
-  short sentence what was wrong. Use empty strings only if their English was really correct.
-"""
+- "edits" are ONLY about the learner's English (grammar, vocabulary), never about facts:
+  a wrong answer to a fact question is handled in "reply", not here. Check the learner's
+  words carefully: verb tenses, subject-verb agreement ("it have" -> "it has"), missing
+  words ("I want see" -> "I want to see"), articles, prepositions, wrong words.
+""" + FEEDBACK_RULES
 
 LESSON_FORMAT = """
 Respond ONLY with a JSON object of this exact shape:
-{"corrected": "<the learner's message in correct English, or empty string>",
- "explanation": "<one short sentence on what was wrong, or empty string>",
+{"edits": [{"from": "<exact words>", "to": "<fix>", "type": "grammar", "why": "<short reason>"}],
  "answered": true or false,
  "reply": "<your spoken reaction>"%s}
 """
