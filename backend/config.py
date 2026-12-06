@@ -12,9 +12,18 @@ class Settings(BaseSettings):
     GROQ_API_KEY: str = ""
     GROQ_MODEL: str = "llama-3.3-70b-versatile"
 
+    # Speech-to-text (Groq Whisper). Needs GROQ_API_KEY even when AI_PROVIDER=ollama.
+    GROQ_STT_MODEL: str = "whisper-large-v3-turbo"
+    STT_LANGUAGE: str = "en"
+
     # Ollama
     OLLAMA_HOST: str = "http://localhost:11434"
     OLLAMA_MODEL: str = "llama3.1:8b"
+
+    # Password gate. Empty = no gate (desktop app, local use).
+    SITE_PASSWORD: str = ""
+    SESSION_SECRET: str = ""   # signs the login cookie; derived from SITE_PASSWORD when empty
+    SESSION_DAYS: int = 30
 
     # Generation
     TEMPERATURE: float = 0.8
