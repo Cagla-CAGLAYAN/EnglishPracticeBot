@@ -35,9 +35,11 @@ UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
 
 [Messages]
-SelectComponentsLabel2=Emma, Jake and Sarah can speak with natural voices that run on this computer. Pick one or both; they are downloaded during setup. Without one, the app uses the voices built into Windows.
-ComponentsDiskSpaceGBLabel=The chosen voices need about [gb] GB of disk space.
-ComponentsDiskSpaceMBLabel=The chosen voices need about [mb] MB of disk space.
+WizardSelectComponents=Voices
+SelectComponentsDesc=Which voices should Emma, Jake and Sarah speak with?
+SelectComponentsLabel2=These natural voices run on this computer. Pick one or both; they are downloaded during setup. Without one, the app uses the voices built into Windows.
+ComponentsDiskSpaceGBLabel=English Practice and the chosen voices need about [gb] GB of disk space.
+ComponentsDiskSpaceMBLabel=English Practice and the chosen voices need about [mb] MB of disk space.
 
 [Types]
 Name: "voices"; Description: "Choose voices"; Flags: iscustom
