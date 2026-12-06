@@ -151,6 +151,9 @@ def main() -> None:
     # taskbar groups the window under the app's own name and icon
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("EnglishPractice.Desktop")
     allow_microphone()
+    if os.getenv("EPB_DEBUG_PORT"):
+        # for testing: lets a browser driver (CDP) attach to the window
+        webview.settings["REMOTE_DEBUGGING_PORT"] = int(os.environ["EPB_DEBUG_PORT"])
     webview.create_window(
         APP_NAME, ORIGIN + "/", width=1280, height=860, min_size=(400, 640), background_color="#CFE2D6",
     )
