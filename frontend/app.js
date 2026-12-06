@@ -1667,6 +1667,7 @@
 
   const upd = {
     bar: $("updateBar"), text: $("updateText"), now: $("updateNow"), later: $("updateLater"),
+    set: $("updateSet"), versionLine: $("versionLine"), check: $("checkUpdate"), note: $("updateNote"),
   };
   let offered = null;      // the release shown in the notice
   let installing = false;
@@ -1709,13 +1710,30 @@
     }
   });
 
-  function startUpdates() {
-    setTimeout(() => { checkForUpdate(false).catch(() => { /* no notice this time */ }); }, 3000);
+  upd.check.addEventListener("click", async () => {
+    upd.check.disabled = true;
+    upd.note.textContent = "Checking…";
+    try {
+      const info = await checkForUpdate(true);
+      if (info.available) upd.note.textContent = `Version ${info.latest} is ready. Close Settings to update.`;
+      else if (info.error) upd.note.textContent = "Couldn't check for updates. Check the internet connection and try again.";
+      else upd.note.textContent = "You have the latest version.";
+    } catch (err) {
+      upd.note.textContent = err.message;
+    } finally {
+      upd.check.disabled = false;
+    }
+  });
+
+  function startUpdates(version) {
+    upd.set.hidden = false;
+    upd.versionLine.textContent = `Version ${version}`;
+    setTimeout(() => { checkForUpdate(false).catch(() => { /* no notice; Settings can check again */ }); }, 3000);
   }
 
   api("/api/options").then((o) => {
     applyOptions(o);
-    if (o.desktop) startUpdates();
+    if (o.desktop) startUpdates(o.version);
     if (o.desktop && !o.ai) {
       // first start of the desktop app: nothing works without a key, so ask for it straight away
       els.keyNote.textContent = "Add your key to start.";
