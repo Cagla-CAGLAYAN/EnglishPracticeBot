@@ -283,4 +283,14 @@ def synthesize(engine_id: str, voice: str, text: str, speed: float = 1.0) -> byt
                 logger.info("Unloading %s to save memory", other.name)
                 other.unload()
                 gc.collect()
-        return engine.synthesize(text, voice, speed)
+        try:
+            return engine.synthesize(text, voice, speed)
+        except Exception as exc:  # noqa: BLE001
+            # ONNX Runtime says "bad allocation" when memory is short while a model loads;
+            # one retry after freeing memory usually gets through
+            if "bad allocation" not in str(exc) and not isinstance(exc, MemoryError):
+                raise
+            logger.warning("%s ran out of memory while loading; retrying once", engine.name)
+            engine.unload()
+            gc.collect()
+            return engine.synthesize(text, voice, speed)
