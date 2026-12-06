@@ -14,7 +14,9 @@ class Settings(BaseSettings):
 
     # Groq
     GROQ_API_KEY: str = ""
-    GROQ_MODEL: str = "llama-3.3-70b-versatile"
+    # llama-3.3-70b-versatile was retired on Groq; gpt-oss-120b follows the edit rules best
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
+    GROQ_REASONING_EFFORT: str = "low"  # for reasoning models; "low" keeps replies fast
 
     # Speech-to-text (Groq Whisper). Needs GROQ_API_KEY even when AI_PROVIDER=ollama.
     GROQ_STT_MODEL: str = "whisper-large-v3-turbo"
@@ -31,7 +33,7 @@ class Settings(BaseSettings):
 
     # Generation
     TEMPERATURE: float = 0.8
-    MAX_TOKENS: int = 300
+    MAX_TOKENS: int = 1024  # reasoning models count their thinking in this budget
     HISTORY_LIMIT: int = 12  # how many previous messages are sent to the model
 
     # Local neural text-to-speech (optional; the browser voice works without them)

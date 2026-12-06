@@ -353,14 +353,23 @@ class AIService:
             raise ValueError(f"Unknown AI_PROVIDER '{settings.AI_PROVIDER}' (use 'groq' or 'ollama')")
         logger.info("AI provider: %s, model: %s", self.provider, self.model)
 
+    def _reasoning_options(self) -> Dict[str, object]:
+        """Reasoning models think before answering: keep that short and out of the reply."""
+        if self.model.startswith("openai/gpt-oss"):
+            return {"reasoning_effort": settings.GROQ_REASONING_EFFORT, "include_reasoning": False}
+        if self.model.startswith("qwen/qwen3"):
+            return {"reasoning_effort": "none"}
+        return {}
+
     def _complete(self, messages: List[Dict[str, str]]) -> str:
         if self.provider == "groq":
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=messages,
                 temperature=settings.TEMPERATURE,
-                max_tokens=settings.MAX_TOKENS,
+                max_completion_tokens=settings.MAX_TOKENS,
                 response_format={"type": "json_object"},
+                **self._reasoning_options(),
             )
             return response.choices[0].message.content or ""
 
