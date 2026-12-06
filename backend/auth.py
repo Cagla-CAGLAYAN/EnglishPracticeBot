@@ -12,6 +12,8 @@ import time
 from typing import Optional
 
 from fastapi import Request
+from urllib.parse import urlencode
+
 from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
@@ -72,4 +74,6 @@ class PasswordGate(BaseHTTPMiddleware):
             return response
         if request.url.path.startswith("/api/"):
             return JSONResponse({"detail": "Please log in again."}, status_code=401)
-        return RedirectResponse("/login", status_code=303)
+        path = request.url.path
+        target = "/login" if path in ("/", "/index.html") else "/login?" + urlencode({"next": path})
+        return RedirectResponse(target, status_code=303)

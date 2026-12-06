@@ -22,7 +22,9 @@
         body: JSON.stringify({ password: input.value }),
       });
       if (res.ok) {
-        location.replace("/");
+        // back to the page that sent us here; only paths on this site
+        const next = new URLSearchParams(location.search).get("next") || "/";
+        location.replace(next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/");
         return;
       }
       const data = await res.json().catch(() => ({}));
