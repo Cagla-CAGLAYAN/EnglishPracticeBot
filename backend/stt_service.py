@@ -50,6 +50,12 @@ def _groq():
     return _client
 
 
+def reset() -> None:
+    """Forget the client, so the next request uses the current key."""
+    global _client
+    _client = None
+
+
 def available() -> Optional[str]:
     """None when usable, otherwise the reason why not."""
     return None if settings.GROQ_API_KEY else "No GROQ_API_KEY set"

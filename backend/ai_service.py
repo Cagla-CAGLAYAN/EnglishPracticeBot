@@ -446,3 +446,13 @@ def get_ai_service() -> AIService:
     if _service is None:
         _service = AIService()
     return _service
+
+
+def reset_ai_service() -> None:
+    """Forget the client, so the next request uses the current provider and key."""
+    global _service
+    _service = None
+
+
+def ai_ready() -> bool:
+    return settings.AI_PROVIDER.lower().strip() == "ollama" or bool(settings.GROQ_API_KEY)
