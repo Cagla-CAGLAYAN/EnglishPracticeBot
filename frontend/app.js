@@ -582,8 +582,9 @@
     let i = 0, j = 0;
     while (i < n || j < m) {
       if (i < n && j < m && an[i] && an[i] === bn[j]) { ops.push(["eq", b[j]]); i++; j++; }
-      else if (j < m && (i >= n || dp[i][j + 1] >= dp[i + 1][j])) { ops.push(["ins", b[j]]); j++; }
-      else { ops.push(["del", a[i]]); i++; }
+      // removed words come before the words that replace them: "~~go~~ went"
+      else if (i < n && (j >= m || dp[i + 1][j] >= dp[i][j + 1])) { ops.push(["del", a[i]]); i++; }
+      else { ops.push(["ins", b[j]]); j++; }
     }
     const same = ops.filter((o) => o[0] === "eq").length;
     return { ops, mostlyRewritten: n > 0 && same / n < 0.35 };
