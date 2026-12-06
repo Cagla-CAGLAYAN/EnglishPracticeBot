@@ -590,6 +590,142 @@
     return { ops, mostlyRewritten: n > 0 && same / n < 0.35 };
   }
 
+  const EDIT_LABELS = { grammar: "Grammar", "word choice": "Word choice", spelling: "Spelling" };
+  let feedbackCount = 0;
+
+  /*
+   * Proofreading view, in the manner of Grammarly: the learner's own sentence stays as they
+   * said it, the words with a problem are underlined (solid = grammar, wavy = word choice,
+   * dotted = spelling), and each underline has a suggestion card. "Apply" swaps the word in
+   * place, leaving the old one struck through, so nothing is rewritten behind their back.
+   */
+  function feedbackBlock(original, res) {
+    const edits = Array.isArray(res.edits) ? res.edits.filter((e) => e.end > e.start && e.end <= original.length) : [];
+    if (!edits.length) return correctionBlock(original, res);
+
+    const id = `fb${++feedbackCount}`;
+    const box = document.createElement("div");
+    box.className = "fix";
+
+    const head = document.createElement("div");
+    head.className = "fix-head";
+    const label = document.createElement("p");
+    label.className = "fix-label";
+    label.textContent = edits.length === 1 ? "1 suggestion on your sentence" : `${edits.length} suggestions on your sentence`;
+    const applyAll = document.createElement("button");
+    applyAll.type = "button";
+    applyAll.className = "btn-text";
+    applyAll.textContent = edits.length === 1 ? "Apply it" : "Apply all";
+    head.append(label, applyAll);
+
+    // the learner's sentence with each problem underlined
+    const line = document.createElement("p");
+    line.className = "fix-line";
+    const marks = [];
+    let cursor = 0;
+    edits.forEach((e, i) => {
+      line.append(original.slice(cursor, e.start));
+      const mark = document.createElement("button");
+      mark.type = "button";
+      mark.className = "issue";
+      mark.dataset.type = e.type;
+      mark.textContent = original.slice(e.start, e.end);
+      mark.setAttribute("aria-describedby", `${id}-${i}`);
+      mark.addEventListener("click", () => { setActive(i); items[i].querySelector("button")?.focus({ preventScroll: true }); });
+      mark.addEventListener("mouseenter", () => setActive(i));
+      marks.push(mark);
+      line.append(mark);
+      cursor = e.end;
+    });
+    line.append(original.slice(cursor));
+
+    // one card per suggestion
+    const list = document.createElement("ol");
+    list.className = "sugg";
+    const items = edits.map((e, i) => {
+      const li = document.createElement("li");
+      li.className = "sugg-item";
+      li.id = `${id}-${i}`;
+      const type = document.createElement("span");
+      type.className = "sugg-type";
+      type.dataset.type = e.type;
+      type.textContent = EDIT_LABELS[e.type] || "Grammar";
+      const change = document.createElement("p");
+      change.className = "sugg-change";
+      if (e.replacement) {
+        const del = document.createElement("del");
+        del.textContent = e.original;
+        const ins = document.createElement("ins");
+        ins.textContent = e.replacement;
+        change.append(del, " ", ins);
+      } else {
+        const del = document.createElement("del");
+        del.textContent = e.original;
+        change.append("Remove ", del);
+      }
+      const why = document.createElement("p");
+      why.className = "sugg-why";
+      why.textContent = e.why || "";
+      const apply = document.createElement("button");
+      apply.type = "button";
+      apply.className = "btn-line sugg-apply";
+      apply.textContent = "Apply";
+      apply.addEventListener("click", () => applyEdit(i));
+      li.append(type, change, why, apply);
+      li.addEventListener("mouseenter", () => setActive(i));
+      li.addEventListener("focusin", () => setActive(i));
+      list.append(li);
+      return li;
+    });
+
+    function setActive(i) {
+      marks.forEach((m, j) => m.classList.toggle("is-active", i === j));
+      items.forEach((it, j) => it.classList.toggle("is-active", i === j));
+    }
+
+    function applyEdit(i) {
+      const e = edits[i];
+      const mark = marks[i];
+      if (!mark.isConnected) return;
+      const done = document.createElement("span");
+      done.className = "applied";
+      const del = document.createElement("del");
+      del.textContent = e.original;
+      done.append(del);
+      if (e.replacement) {
+        const ins = document.createElement("ins");
+        ins.textContent = e.replacement;
+        done.append(" ", ins);
+      }
+      mark.replaceWith(done);
+      const item = items[i];
+      item.classList.add("is-applied");
+      const btn = item.querySelector(".sugg-apply");
+      btn.textContent = "Applied ✓";
+      btn.disabled = true;
+      if (items.every((it) => it.classList.contains("is-applied"))) {
+        applyAll.hidden = true;
+        label.textContent = "All suggestions applied";
+      }
+    }
+
+    applyAll.addEventListener("click", () => edits.forEach((_, i) => applyEdit(i)));
+    line.classList.add("line");
+    box.append(head, list);
+    return { line, panel: box };
+  }
+
+  // Put the feedback into the learner's turn: the marked-up sentence takes the place of the
+  // plain one (so it is shown once), and the suggestions go underneath. Returns true if any.
+  function attachFeedback(youTurn, text, res) {
+    const fb = feedbackBlock(text, res);
+    if (!fb) return false;
+    if (fb.line) youTurn.querySelector(".line").replaceWith(fb.line);
+    youTurn.querySelector(".said").append(fb.panel);
+    scrollToEnd();
+    return true;
+  }
+
   function correctionBlock(original, res) {
     const corrected = (res.corrected || "").trim();
     const why = (res.explanation || "").trim();
@@ -632,7 +768,7 @@
       line.textContent = legacy || why;
       box.append(label, line);
     }
-    return box;
+    return { line: null, panel: box }; // older answers: keep the plain sentence, show the fix below
   }
 
   /* ================= The script (conversation) ================= */
@@ -1046,11 +1182,7 @@
     });
     if (state.lesson !== l) return;
 
-    const fix = correctionBlock(text, res);
-    if (fix) {
-      l.corrections += 1;
-      youTurn.querySelector(".said").append(fix);
-    }
+    if (attachFeedback(youTurn, text, res)) l.corrections += 1;
     l.step = res.step;
     l.finished = res.finished;
     renderQuestionTicks();
@@ -1174,8 +1306,7 @@
       personality: partnerKey(),
     });
     if (state.view !== "free") return;
-    const fix = correctionBlock(text, data);
-    if (fix) youTurn.querySelector(".said").append(fix);
+    attachFeedback(youTurn, text, data);
     state.history.push({ role: "user", content: text }, { role: "assistant", content: data.reply });
     addPartnerTurn(data.reply);
     speak(data.reply, afterPartnerSpeaks);
