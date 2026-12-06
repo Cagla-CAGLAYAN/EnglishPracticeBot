@@ -130,7 +130,7 @@ Vercel'de tanımlanacak ortam değişkenleri:
 |---|---|---|
 | `AI_PROVIDER` | `groq` veya `ollama` | `groq` |
 | `GROQ_API_KEY` | Groq API anahtarı | – |
-| `GROQ_MODEL` | Groq modeli | `llama-3.3-70b-versatile` |
+| `GROQ_MODEL` | Groq modeli | `openai/gpt-oss-120b` |
 | `GROQ_STT_MODEL` | Konuşma tanıma modeli | `whisper-large-v3-turbo` |
 | `STT_LANGUAGE` | Konuşma tanıma dili | `en` |
 | `SITE_PASSWORD` | Doluysa site şifreyle açılır | – (kapalı) |
@@ -139,7 +139,7 @@ Vercel'de tanımlanacak ortam değişkenleri:
 | `OLLAMA_HOST` | Ollama adresi | `http://localhost:11434` |
 | `OLLAMA_MODEL` | Ollama modeli | `llama3.1:8b` |
 | `TEMPERATURE` | Yaratıcılık (0–1) | `0.8` |
-| `MAX_TOKENS` | Cevap uzunluk sınırı | `300` |
+| `MAX_TOKENS` | Cevap uzunluk sınırı (düşünen modellerde düşünme payı dahil) | `1024` |
 | `HISTORY_LIMIT` | Modele gönderilen önceki mesaj sayısı | `12` |
 | `KOKORO_MODEL_PATH` / `KOKORO_VOICES_PATH` | Kokoro model dosyaları | `models/kokoro/...` |
 | `SUPERTONIC_MODEL_DIR` | Supertonic 3 model klasörü | `models/supertonic-3` |
