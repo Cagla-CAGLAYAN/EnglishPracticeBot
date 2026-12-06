@@ -13,7 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, desktop, stt_service, tts_service
+from . import auth, desktop, stt_service, tts_service, updates
 from .ai_service import MODES, PERSONAS, ai_ready, get_ai_service
 from .config import settings
 from .curriculum import get_lesson, load_curriculum, public_curriculum
@@ -77,6 +77,10 @@ class LoginRequest(BaseModel):
 
 class KeyRequest(BaseModel):
     key: str = Field(max_length=200)
+
+
+class UpdateInstallRequest(BaseModel):
+    version: str = Field(max_length=40)   # the version the page offered
 
 
 class GreetingRequest(BaseModel):
@@ -167,6 +171,32 @@ async def save_key(req: KeyRequest):
     except Exception as exc:  # noqa: BLE001
         logger.exception("Saving the key failed")
         raise HTTPException(status_code=502, detail=f"Couldn't reach Groq to check the key: {exc}") from exc
+    return {"ok": True}
+
+
+@app.get("/api/update")
+async def update_check(force: bool = False):
+    """Desktop app only: is a newer version on GitHub? force=true skips the 6-hour cache."""
+    if not settings.DESKTOP:
+        raise HTTPException(status_code=404, detail="Not found")
+    return await run_in_threadpool(updates.check, force)
+
+
+@app.post("/api/update/install")
+async def update_install(req: UpdateInstallRequest):
+    """
+    Desktop app only: download the new installer, start it and close the app.
+    The JSON body also keeps other web pages from starting this (they can't send JSON here).
+    """
+    if not settings.DESKTOP:
+        raise HTTPException(status_code=404, detail="Not found")
+    try:
+        await run_in_threadpool(updates.download_and_run, req.version)
+    except updates.UpdateFailed as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("Installing the update failed")
+        raise HTTPException(status_code=502, detail="Couldn't install the update. Try again later.") from exc
     return {"ok": True}
 
 
