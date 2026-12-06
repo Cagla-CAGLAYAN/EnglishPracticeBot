@@ -1,0 +1,13 @@
+# Large or private files that must not be uploaded to Vercel
+.venv/
+venv/
+models/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+dist/
+build/
+desktop/
+*.spec
