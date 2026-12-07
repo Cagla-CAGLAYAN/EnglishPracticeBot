@@ -761,7 +761,7 @@ html[data-calm] .switch .sw::after { transition: none; }
 }
 body[data-screen="talk"] .snack { bottom: 210px; }
 @media (max-width: 760px) { body[data-screen="talk"] .snack { bottom: 200px; } }
-.snack { white-space: nowrap; max-width: calc(100vw - 24px); }
+.snack { white-space: normal; width: max-content; max-width: min(560px, calc(100vw - 24px)); line-height: 1.35; padding-block: 10px 12px; }
 
 /* Turkish help: shown for beginners or when the learner turns it on */
 .blocked .tr { display: none; font-size: 14px; color: var(--ink3); font-style: italic; }
