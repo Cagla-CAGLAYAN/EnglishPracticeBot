@@ -392,11 +392,16 @@
     } catch (err) {
       if (token !== speechToken) return;
       console.warn("Neural voice failed:", err);
+      // say why the voice changed, and in the same message if this device has no English voice to take over
+      const fallback = englishVoice(voiceChoice.browser)
+        ? "the device voice is reading instead."
+        : "replies are only written: this device has no English voice (add one in Windows Settings > Time & language > Speech > Add voices).";
+      noVoiceToldOnce = true;
       if (err.status === 429) {
         exhausted.add(engine);
-        announce(`${err.message} The device voice reads for the rest of today.`);
+        announce(`${err.message} For the rest of today ${fallback}`);
       } else {
-        announce(`${ttsEngines[engine]?.name || engine} failed, so the device voice is reading instead.`);
+        announce(`${ttsEngines[engine]?.name || engine} failed, so ${fallback}`);
       }
       speakBrowser(chunks.slice(index).join(" "), rate, finish);
     }
