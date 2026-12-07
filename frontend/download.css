@@ -1,42 +1,27 @@
-/* Download page: one column, the big painted word set behind the title like the login sign. */
-
-.dl-top { padding: 0.75rem clamp(1rem, 3vw, 2.25rem); border-bottom: 3px solid var(--ink); }
-
-.dl {
-  max-width: 46rem;
-  margin: 0 auto;
-  padding: clamp(1.5rem, 5vw, 3.5rem) clamp(1rem, 4vw, 2rem) 4rem;
-  overflow-x: clip;
-}
-
-.dl-word {
-  font-family: var(--script);
-  font-size: clamp(4.5rem, 17vw, 10rem);
-  line-height: 0.9;
-  margin: 0 0 -0.35em -0.05em;
-  transform: rotate(-4deg);
-  transform-origin: left center;
-  color: var(--ink-line);
-  filter: url(#brush);
-  user-select: none;
-  white-space: nowrap;
-}
-
-.dl h1 { position: relative; font-size: clamp(2rem, 6vw, 3.1rem); line-height: 1.08; font-weight: 800; }
-.dl-lead { margin-top: 0.6rem; font-size: 1.2rem; color: var(--ink-soft); max-width: 34rem; }
-
-.dl-get { margin: 2rem 0 2.5rem; display: grid; justify-items: start; gap: 0.6rem; }
-.dl-get a.btn-paint { display: inline-flex; align-items: center; text-decoration: none; font-size: 1.15rem; }
-.dl-get .is-off { pointer-events: none; opacity: 0.55; }
-.dl-meta { color: var(--ink-soft); font-size: 0.98rem; }
-
-.dl-section { margin-top: 2rem; padding-top: 1.25rem; border-top: 2px dashed var(--ink-line); }
-.dl-section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: 0.75rem; }
-
-.dl-list { list-style: none; padding: 0; display: grid; gap: 0.7rem; }
-.dl-steps { padding-left: 1.4rem; display: grid; gap: 0.8rem; }
-.dl-steps li::marker { font-family: var(--script); font-size: 1.35rem; }
-.dl code { font-size: 0.95em; padding: 0 0.25em; background: var(--ink-wash); border-radius: 3px; }
-.dl a:not(.btn-paint) { color: inherit; font-weight: 700; text-underline-offset: 3px; }
-
-.dl-foot { margin-top: 2.5rem; color: var(--ink-soft); }
+/* Download page: the app window with Emma in it, and the steps beside it. */
+.dl-top { padding: 12px clamp(12px, 4vw, 40px); }
+.dl-top .chip { text-decoration: none; }
+.dl { padding: 12px clamp(12px, 4vw, 40px) 60px; }
+.dl-in { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(20px, 5vw, 60px); align-items: start; }
+.win { border-radius: 18px; overflow: hidden; background: var(--bg2); box-shadow: var(--shadow), inset 0 0 0 2px var(--line); animation: win-in .6s cubic-bezier(.34, 1.4, .64, 1) both; }
+@keyframes win-in { from { opacity: 0; transform: translateY(30px) rotate(-2deg); } }
+.win-bar { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; background: var(--bg3); font: 800 14px var(--fd); color: var(--ink2); }
+.win-bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--line2); }
+.win-bar span { margin-left: 8px; }
+.win-body { position: relative; height: 340px; display: grid; place-items: end center; background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--emma) 30%, transparent), transparent 65%); overflow: hidden; }
+.win-actor .actor { width: 210px; display: block; margin-bottom: -6px; }
+.win-wave { position: absolute; left: 0; right: 0; bottom: 30px; width: 100%; height: 60px; }
+.win-wave path { fill: none; stroke: var(--emma); stroke-width: 3; }
+.dl-copy h1 { font-size: clamp(32px, 4.5vw, 48px); letter-spacing: -.02em; }
+.dl-lead { font-size: 19px; color: var(--ink2); margin: 10px 0 22px; }
+.dl-get { display: grid; gap: 4px; }
+.dl-get .is-off { pointer-events: none; opacity: .55; }
+.dl-meta { color: var(--ink2); margin: 10px 0 12px; text-align: center; font-weight: 700; }
+.dl-list, .dl-steps { padding-left: 20px; display: grid; gap: 10px; color: var(--ink2); }
+.dl-list b { color: var(--ink); }
+.dl-copy h2 { font-size: 22px; margin: 26px 0 8px; }
+.dl-copy code { font-size: .9em; background: var(--bg3); padding: 1px 6px; border-radius: 6px; }
+.dl-copy a:not(.b3) { font-weight: 700; text-underline-offset: 3px; }
+.dl-foot { margin-top: 26px; color: var(--ink2); }
+@media (max-width: 860px) { .dl-in { grid-template-columns: 1fr; } .win-body { height: 240px; } .win-actor .actor { width: 150px; } }
+@media (prefers-reduced-motion: reduce) { .win { animation: none; } }
