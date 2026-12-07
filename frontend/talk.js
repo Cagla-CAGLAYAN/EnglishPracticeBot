@@ -932,7 +932,14 @@ function openType() {
   if (!calm()) gsap.from(f, { y: 20, opacity: 0, duration: 0.25 });
   $("#typeIn").focus({ preventScroll: true });
 }
-$("#cantSpeak").onchange = e => { S.typeOnly = e.target.checked; if (S.typeOnly) { snack("The mic stays off for 15 minutes. Type your answers.", { ms: 3500 }); gsap.delayedCall(900, () => { S.typeOnly = false; }); } };
+// a plain timer, not gsap.delayedCall: gsap's clock stops while the tab is hidden, so the 15 minutes would too
+let typeOnlyTimer = 0;
+$("#cantSpeak").onchange = e => {
+  S.typeOnly = e.target.checked; clearTimeout(typeOnlyTimer);
+  if (!S.typeOnly) return;
+  snack("The mic stays off for 15 minutes. Type your answers.", { ms: 3500 });
+  typeOnlyTimer = setTimeout(() => { S.typeOnly = false; $("#cantSpeak").checked = false; }, 15 * 60 * 1000);
+};
 $("#typeForm").onsubmit = e => {
   e.preventDefault();
   if (!T || !$("#tray").hidden || T.sending || busy.mic || T.finished) return;
