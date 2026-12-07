@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://speakup-en.vercel.app"><img src="docs/banner.png" alt="Speak up" width="640"></a>
+  <a href="https://speakup-en.vercel.app"><img src="docs/banner.png" alt="SpeakUp" width="640"></a>
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@
   <a href="#kendi-bilgisayarında-çalıştırmak">Kaynaktan çalıştırmak</a>
 </p>
 
-<p align="center"><img src="docs/tour.gif" alt="Tur: şifreyle giriş, ilk ders, mikrofonla cevap, altı çizili hatalar, Apply ve Apply all, ayarlar, serbest sohbet" width="800"></p>
+<p align="center"><img src="docs/tour.gif" alt="Tur: şifreyle giriş, ilk ders, mikrofonla cevap, altı çizili hatalar ve kartı, Apply all, ders sonu, serbest sohbet ve Finish" width="800"></p>
 
 ## Neden
 
@@ -37,10 +37,16 @@ modelin keyfine değil programa bağlıdır.
 
 ## Özellikler
 
-- **12 ders, 4 aşama.** Günlük hayattan iş görüşmesine; her ders kısa bir girişle başlar, 6 anahtar
-  kelime ve 5 soruyla devam eder, sonunda ne yaptığını ve neye çalışman gerektiğini söyler.
+- **Bir sahne, üç karakter.** Emma, Jake ya da Sarah sohbetin yanında durur; konuşurken ağzı oynar,
+  seni dinlerken bekler, cevabına göre tepki verir.
+- **Sesin bir dalga olarak.** Konuşurken alttaki ince çizgi sesinin gerçek frekanslarını gösterir;
+  karşındaki konuşurken onun sesini.
+- **12 ders, 4 aşama, bir yol.** Günlük hayattan iş görüşmesine; ana sayfada dersler bir yol üstünde
+  sıralanır. Her ders kısa bir girişle başlar, 6 anahtar kelime ve 5 soruyla devam eder, sonunda ne
+  yaptığını ve neye çalışman gerektiğini söyler.
 - **Grammarly tarzı düzeltme.** Dilbilgisi düz, kelime seçimi dalgalı, yazım noktalı çizgiyle
-  işaretlenir. Her çizginin bir kartı var: **Apply** kelimeyi yerinde değiştirir, **Apply all** hepsini.
+  işaretlenir. Her çizginin bir kartı var: **Apply** kelimeyi yerinde değiştirir, **Apply all** hepsini,
+  **Undo** geri alır.
 - **Konuşarak cevap.** Groq Whisper sesini yazıya döker ve hatalarını düzeltmeden bırakır, böylece
   düzeltilecek bir şey kalır. Sustuğunda kayıt kendiliğinden biter. İstersen yazarak da cevaplarsın.
 - **Doğal sesler.** Sitede Groq'un Orpheus sesleri (günde 100 cevap ücretsiz, sonra cihazın sesi).
@@ -48,26 +54,29 @@ modelin keyfine değil programa bağlıdır.
 - **Her oturuma bir ses.** Windows'ta istersen her ders ya da sohbet başında indirdiğin seslerden biri
   rastgele seçilir ve oturum boyunca değişmez. Üstteki **Voice** menüsü sadece o oturumun sesini değiştirir.
 - **Serbest sohbet.** Grammar, Vocabulary, Travel ve Business konularında Emma (öğretmen), Jake
-  (arkadaş) ya da Sarah (iş görüşmecisi) ile.
+  (arkadaş) ya da Sarah (iş görüşmecisi) ile. **Finish** sohbeti bitirip özetini gösterir.
 - **Eller serbest.** Bot konuşmayı bitirince mikrofon yeniden açılır; bot konuşurken dinlemez.
   Boşluk tuşu mikrofonu açar, Esc keser.
-- **Gündüz ve gece renkleri**, telefon ve klavye ile tam kullanım.
+- **Gündüz ve gece renkleri**, sesler (üstten kapatılır), telefon ve klavye ile tam kullanım.
 - **Kendi kendini günceller.** Windows uygulaması yeni sürüm çıkınca haber verir ve kurar.
 
 ## Ekranlar
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/feedback.png" alt="Cümlenin üzerinde altı çizili üç hata ve öneri kartları"></td>
-    <td width="50%"><img src="docs/listening.png" alt="Mikrofon dinlerken alttaki şerit ses seviyesini çiziyor"></td>
+    <td width="50%"><img src="docs/board.png" alt="Ana sayfa: derslerin yolu, Emma, anahtar kelimeler ve serbest sohbet"></td>
+    <td width="50%"><img src="docs/feedback.png" alt="Cümlenin üzerinde altı çizili üç hata, go yerine went kartı ve Apply all"></td>
   </tr>
   <tr>
-    <td><img src="docs/settings.png" alt="Ayarlar: seviye, ses motoru, ses, hız ve her oturuma farklı ses"></td>
+    <td><img src="docs/listening.png" alt="Mikrofon dinlerken alttaki ince dalga sesin frekanslarını çiziyor"></td>
+    <td><img src="docs/settings.png" alt="Ayarlar: seviye, ses motoru ve sesler"></td>
+  </tr>
+  <tr>
     <td><img src="docs/night.png" alt="Gece renkleri"></td>
+    <td><img src="docs/download.png" alt="İndirme sayfası: son sürüm, boyutu ve kurulum adımları"></td>
   </tr>
   <tr>
-    <td><img src="docs/download.png" alt="İndirme sayfası: son sürüm, boyutu ve kurulum adımları"></td>
-    <td align="center"><img src="docs/phone.png" alt="Telefonda ders" width="260"></td>
+    <td align="center" colspan="2"><img src="docs/phone.png" alt="Telefonda ders" width="260"></td>
   </tr>
 </table>
 
