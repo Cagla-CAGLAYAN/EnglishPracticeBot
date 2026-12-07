@@ -172,6 +172,7 @@ function enterTalk(opts) {
   $("#streak").textContent = ""; gsap.set("#streak", { opacity: 0, scale: 0 });
   $("#kwBtn").hidden = !T.vocab.length;
   $("#goalsBtn").hidden = !T.goals.length;
+  $("#finishFree").hidden = true;
   $("#kwDots").innerHTML = T.vocab.map(() => "<i></i>").join("");
   $("#kwChips").innerHTML = T.kind === "lesson" ? T.L.vocabulary.map(v => `<li data-w="${esc(v.word)}">${esc(v.word)}<span class="kw-m">${esc(v.meaning)}</span><span class="kw-x">“${esc(v.example)}”</span></li>`).join("") : "";
   $("#kwN").textContent = `0/${T.vocab.length}`;
@@ -772,6 +773,8 @@ async function showResult(me, res) {
   const n = me._edits.length;
   if (n || (res.corrected && res.corrected.trim() && res.corrected.trim() !== me._text)) T.corrections++;
   T.results.push({ text: me._text, edits: me._edits, me });
+  // free talk has no last question: after the first answer it can be finished by hand
+  if (T.kind === "free") $("#finishFree").hidden = false;
   const isLesson = T.kind === "lesson";
   const prevStep = T.step;
   if (isLesson) { T.step = res.step; T.finished = !!res.finished; if (res.total) T.total = res.total; }
@@ -987,6 +990,7 @@ function showGloss(kwd) {
   tip.style.top = scrollY + r.bottom + 8 + "px";
   gsap.fromTo(tip, { opacity: 0, y: -4 }, { opacity: 1, y: 0, duration: 0.15 });
 }
+$("#finishFree").onclick = () => { if (T && T.kind === "free" && T.results.length) finishSession(); };
 $("#closeTalk").onclick = () => { if (leaveSession()) go("home"); };
 function endTalk(navigate = true) {
   if (!T) { if (navigate) go("home"); return; }

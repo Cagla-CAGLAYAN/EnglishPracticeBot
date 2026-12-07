@@ -1001,3 +1001,7 @@ body[data-screen="talk"] .update-bar { display: none; }
 @media (max-width: 600px) {
   body:is([data-screen="home"],[data-screen="free"],[data-screen="download"]) .snack { bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
+
+/* free talk: Finish opens the end screen */
+.finishbtn { background: var(--mint); border-color: transparent; color: var(--mint-ink); }
+.finishbtn:hover { transform: translateY(-1px); }
