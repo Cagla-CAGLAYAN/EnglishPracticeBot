@@ -4,6 +4,7 @@
   const input = document.getElementById("password");
   const error = document.getElementById("error");
   const submit = document.getElementById("submit");
+  const label = document.getElementById("submitLabel");
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -14,7 +15,7 @@
       return;
     }
     submit.disabled = true;
-    submit.textContent = "Checking…";
+    label.textContent = "Checking…";
     try {
       const res = await fetch("/api/login", {
         method: "POST",
@@ -34,7 +35,7 @@
       error.textContent = "Can't reach the server. Check your connection and try again.";
     } finally {
       submit.disabled = false;
-      submit.textContent = "Come in";
+      label.textContent = "Come in";
     }
   });
 })();

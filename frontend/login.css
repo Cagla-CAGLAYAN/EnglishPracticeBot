@@ -1,72 +1,20 @@
-/* Login gate. The painted word runs off the right edge like a sign seen from the corridor. */
-
-body {
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  overflow-x: hidden;
-}
-
-.gate-head {
-  overflow-x: clip;               /* the word may run off the right edge, never off the bottom */
-  padding-top: clamp(1rem, 4vh, 3rem);
-}
-
-.gate-word {
-  width: max-content;
-  font-family: var(--script);
-  font-size: clamp(7.5rem, 31vw, 30rem);
-  line-height: 0.95;
-  white-space: nowrap;
-  margin: 0 0 0.12em clamp(1rem, 8vw, 7rem);
-  transform: rotate(-4deg);
-  transform-origin: left center;
-  filter: url(#brush);
-  user-select: none;
-}
-
-.gate {
-  display: flex;
-  align-items: flex-start;
-  padding: clamp(1.5rem, 5vh, 3.5rem) clamp(1.25rem, 8vw, 7rem) 2rem;
-}
-
-.gate-form {
-  width: min(100%, 26rem);
-  display: grid;
-  gap: 0.6rem;
-}
-
-.gate-form h1 {
-  font-size: clamp(1.6rem, 2.4vw, 2rem);
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-
-.gate-note {
-  color: var(--ink-soft);
-  margin-bottom: 0.9rem;
-  max-width: 34ch;
-}
-
-.gate-form label { font-weight: 700; }
-
-.gate-error {
-  min-height: 1.6em;
-  font-weight: 700;
-}
-.gate-error:not(:empty)::before { content: "✗ "; }
-
-.gate-form .btn-paint { justify-self: start; min-width: 10rem; }
-
-.gate-foot {
-  padding: 1.25rem clamp(1.25rem, 8vw, 7rem) 1.75rem;
-  color: var(--ink-soft);
-  font-size: 0.9rem;
-  border-top: 2px solid var(--ink-line);
-}
-
-@media (max-width: 560px) {
-  .gate-word { margin-left: 0.75rem; }
-}
+/* Login: one arched door with the voice mark over it. Only paint.css, this file and the fonts are
+   reachable before logging in. */
+.gate { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 32px 16px; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--emma) 30%, transparent), transparent 60%), var(--bg); }
+.door-wrap { position: relative; width: min(420px, 100%); }
+.door { position: relative; background: var(--bg2); border-radius: 200px 200px 28px 28px; padding: 92px 32px 28px; box-shadow: var(--shadow), inset 0 0 0 2px var(--line); animation: door-in .5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes door-in { from { opacity: 0; transform: translateY(30px); } }
+.door-arch { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; height: 46px; }
+.door-arch span { width: 8px; border-radius: 6px; background: var(--emma); height: 14px; animation: arch 1.6s ease-in-out infinite alternate; transform-origin: 50% 50%; }
+.door-arch span:nth-child(2) { height: 30px; animation-delay: -.4s; } .door-arch span:nth-child(3) { height: 46px; animation-delay: -.8s; }
+.door-arch span:nth-child(4) { height: 26px; animation-delay: -1.2s; } .door-arch span:nth-child(5) { height: 12px; animation-delay: -.2s; }
+@keyframes arch { to { transform: scaleY(.7); } }
+.door h1 { font-size: 44px; text-align: center; letter-spacing: -.03em; }
+.door-lead { text-align: center; color: var(--ink2); margin: 8px 0 24px; }
+.door label { display: block; font-weight: 800; margin-bottom: 6px; }
+.field-err { min-height: 24px; color: #FF8C8F; font-weight: 700; font-size: 15px; margin: 6px 0 8px; }
+[data-theme="day"] .field-err { color: #C22D33; }
+.door-fine { margin-top: 18px; font-size: 13px; color: var(--ink3); text-align: center; }
+@media (max-width: 520px) { .door { padding: 84px 20px 24px; } .door h1 { font-size: 38px; } }
+@media (prefers-reduced-motion: reduce) { .door, .door-arch span { animation: none; } }

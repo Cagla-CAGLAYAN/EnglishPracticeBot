@@ -30,3 +30,19 @@
     })
     .catch(() => { /* keep the plain link */ });
 })();
+
+// Emma in the little app window, talking over a calm line.
+window.addEventListener("load", () => {
+  "use strict";
+  if (!window.SpeakUpChars || !window.gsap) return;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const actor = new window.SpeakUpChars.Actor(document.getElementById("dlActor"), "emma", { decorative: true, calm });
+  const path = document.getElementById("dlWave");
+  gsap.ticker.add(() => {
+    const t = performance.now() / 1000;
+    let d = "M0 30";
+    for (let x = 0; x <= 300; x += 10) d += ` L${x} ${30 - (calm ? 2 : 7) * (0.6 + 0.4 * Math.sin(x * 0.05 + t * 1.6)) * Math.exp(-Math.pow((x - 150) / 80, 2)) * (0.6 + 0.4 * Math.sin(t * 0.9))}`;
+    path.setAttribute("d", d);
+    if (!calm) actor.speakFrame(Math.abs(Math.sin(t * 7)) * (Math.sin(t * 0.8) > 0 ? 0.8 : 0), "a");
+  });
+});
