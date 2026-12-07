@@ -479,10 +479,12 @@ async function finishSession() {
     : `Good talk! You gave ${T.results.length} ${T.results.length === 1 ? "answer" : "answers"}.`);
   $("#doneSay").textContent = "";
   const fixes = T.fixesApplied, used = T.used.size, answered = T.results.length;
-  const big = isLesson && T.vocab.length ? used : answered;
+  // the big number: key words used, or the answers given when no key word was used
+  const showWords = isLesson && T.vocab.length && used > 0;
+  const big = showWords ? used : answered;
   $("#celeXpN").textContent = "+0";
-  $("#celeXpL").textContent = isLesson && T.vocab.length ? (big === 1 ? "key word" : "key words") : (big === 1 ? "answer" : "answers");
-  $("#celeXp use").setAttribute("href", isLesson && T.vocab.length ? "#i-bag" : "#i-chat");
+  $("#celeXpL").textContent = showWords ? (big === 1 ? "key word" : "key words") : (big === 1 ? "answer" : "answers");
+  $("#celeXp use").setAttribute("href", showWords ? "#i-bag" : "#i-chat");
   $("#celeStreakN").textContent = lessons0;
   $("#celeStreakL").textContent = `of ${all.length} lessons done`;
   $("#celeDots").innerHTML = all.map(l => `<i class="${progress()[l.id] && (l.id !== T.id || wasDone) ? "on" : ""}${l.id === T.id ? " now" : ""}"></i>`).join("");
@@ -522,7 +524,7 @@ async function finishSession() {
     .to("#celeXp", { scale: 1.15, duration: 0.14, yoyo: true, repeat: 1, ease: "power2.out" }, 1.95)
     .add(() => { doneActor.set("good", { hold: 2.2 }); }, 1.95)
     .add(() => {
-      if (isLesson && T.vocab.length) flyHud("#celeXp", "#doneWordsHud", () => {
+      if (showWords) flyHud("#celeXp", "#doneWordsHud", () => {
         const o = { v: words0 };
         gsap.to(o, { v: words1, duration: 0.5, ease: "power2.out", onUpdate: () => $("#doneWordsN").textContent = Math.round(o.v) });
         SFX.keyword(3);

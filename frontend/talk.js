@@ -652,10 +652,10 @@ function showThink(on) {
   const b = $("#thinkBub");
   if (T && T.thinkTl) { T.thinkTl.kill(); T.thinkTl = null; }
   if (on) {
-    gsap.to(b, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" });
+    gsap.to(b, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)", overwrite: true });
     if (!calm() && T) T.thinkTl = gsap.to($$("i", b), { y: -5, duration: 0.3, stagger: 0.12, yoyo: true, repeat: -1, ease: "sine.inOut" });
     if (actor && actor.state !== "listen") actor.set("think");
-  } else gsap.to(b, { opacity: 0, scale: 0.4, duration: 0.2 });
+  } else gsap.to(b, { opacity: 0, scale: 0.4, duration: 0.2, overwrite: true });
 }
 
 /* ---------------- an answer goes to the partner ---------------- */
