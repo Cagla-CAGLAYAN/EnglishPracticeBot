@@ -226,13 +226,20 @@ Windows uygulamasında ayrıca `POST /api/key` (anahtarı kaydeder), `GET /api/u
 │   ├── version.py      # uygulamanın sürümü
 │   └── main.py         # FastAPI: /api/curriculum, /api/lesson/*, /api/chat, /api/stt, /api/login + statik dosyalar
 ├── frontend/
-│   ├── index.html      # arayüz: ders tabelası, konuşma metni, mikrofon şeridi, ayarlar
-│   ├── paint.css       # ortak tasarım katmanı (tek mürekkep, gündüz/gece)
-│   ├── style.css       # uygulama ekranları
-│   ├── app.js          # kayıt, sesli okuma, düzeltme önerileri, ders akışı
+│   ├── index.html      # arayüz: ders yolu, konuşma sahnesi, mikrofon, ayarlar
+│   ├── paint.css       # renkler ve temalar (gündüz/gece)
+│   ├── style.css       # ekranlar ve hareketler
+│   ├── core.js         # ayarlar, ilerleme, API, sesler, ayarlar penceresi
+│   ├── home.js         # ders yolu ve serbest sohbet seçimi
+│   ├── talk.js         # konuşma: kayıt, sesli okuma, sıra
+│   ├── fixes.js        # cümle üzerinde düzeltmeler, Apply / Apply all, ders sonu
+│   ├── chars.js        # Emma, Jake ve Sarah (SVG karakterler)
+│   ├── wave.js         # ses dalgası: gerçek frekanslar
+│   ├── sfx.js, boot.js # sesler; açılış
 │   ├── login.html/.css/.js  # şifre sayfası
 │   ├── download.html/.css/.js  # /download: Windows uygulamasının son sürümü
-│   └── fonts/          # Atkinson Hyperlegible Next, Yellowtail (lisanslarıyla)
+│   ├── vendor/, assets/ # GSAP, lottie-web, canvas-confetti; Kenney sesleri, Lottie animasyonları
+│   └── fonts/          # Gabarito, Figtree (lisanslarıyla)
 ├── desktop/
 │   ├── launcher.py     # Windows uygulaması: sunucuyu başlatır, pencereyi açar
 │   ├── EnglishPractice.spec  # PyInstaller
@@ -271,6 +278,7 @@ Deponun kendi lisans dosyası henüz yok. İçinde kullanılan parçaların lisa
 - Supertonic 3 modeli BigScience OpenRAIL-M, kodu MIT.
 - Windows paketindeki [phonemizer](https://github.com/bootphon/phonemizer) ve espeak-ng GPL-3.0;
   kaynak kodları bu depoda ve yayıncılarında açık.
-- Yazı tipleri: Atkinson Hyperlegible Next SIL Open Font License, Yellowtail Apache 2.0 (`frontend/fonts/`).
+- Yazı tipleri: Gabarito ve Figtree, SIL Open Font License (`frontend/fonts/`).
+- Arayüz kütüphaneleri ve sesler: GSAP (standart ücretsiz lisans), lottie-web ve canvas-confetti (MIT), Kenney arayüz sesleri (CC0). Ayrıntı: `frontend/LICENSES.md`.
 
 [algsoch/english_bot](https://github.com/algsoch/english_bot) örnek alınarak başladı.
