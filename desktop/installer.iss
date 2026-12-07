@@ -140,7 +140,8 @@ begin
   Result := True;
   if CurPageID = wpSelectComponents then
   begin
-    if not WizardIsComponentSelected('kokoro') and not WizardIsComponentSelected('supertonic') then
+    // a silent install (also /SUPPRESSMSGBOXES) would answer No here and never get past the page
+    if not WizardSilent and not WizardIsComponentSelected('kokoro') and not WizardIsComponentSelected('supertonic') then
       Result := MsgBox('No voice is selected.' + #13#10#13#10 +
         'If you continue, Emma, Jake and Sarah will speak with the robotic voices built into Windows. ' +
         'We recommend downloading at least one voice.' + #13#10#13#10 +
