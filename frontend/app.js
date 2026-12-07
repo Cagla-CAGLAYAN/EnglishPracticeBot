@@ -202,25 +202,35 @@
       els.voice.add(new Option("This browser can't read aloud", ""));
       return;
     }
-    const voices = synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en"));
+    const voices = browserVoices();
     if (!voices.length) {
-      els.voice.add(new Option("Device default", ""));
+      els.voice.add(new Option("No English voice", ""));
+      els.engineNote.textContent = "No English voice on this device, so replies are only written. Add one in Windows Settings > Time & language > Speech > Add voices.";
       return;
     }
     for (const v of voices) els.voice.add(new Option(`${v.name} (${v.lang})`, v.name));
-    const preferred =
-      voices.find((v) => v.name === voiceChoice.browser) ||
-      voices.find((v) => /natural|neural|google us english|aria|jenny/i.test(v.name)) ||
-      voices.find((v) => v.lang === "en-US") ||
-      voices[0];
-    els.voice.value = preferred.name;
+    els.voice.value = englishVoice(voiceChoice.browser).name;
   }
 
   /* ---- the voice in use: the saved choice, or the one picked for this session ---- */
 
   const savedVoice = () => ({ engine: currentEngine(), voice: els.voice.value });
   const activeVoice = () => state.sessionVoice || savedVoice();
-  const browserVoices = () => (synth ? synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith("en")) : []);
+  const browserVoices = () => (synth ? synth.getVoices().filter((v) => /^en[-_]/i.test(v.lang)) : []);
+
+  // The device voice must be English. On a Turkish Windows the default voice is Turkish and
+  // reads English with a Turkish accent, so with no English voice nothing is read aloud.
+  function englishVoice(name) {
+    const voices = browserVoices();
+    return (
+      voices.find((v) => v.name === name) ||
+      voices.find((v) => /natural|neural|google us english|aria|jenny/i.test(v.name)) ||
+      voices.find((v) => /^en[-_]US/i.test(v.lang)) ||
+      voices[0] ||
+      null
+    );
+  }
+  let noVoiceToldOnce = false;
 
   // Voices "a different voice each session" draws from: the natural voices on this computer
   // (desktop app). Groq's voices are left out: they share one daily limit.
@@ -342,11 +352,16 @@
 
   function speakBrowser(text, rate, finish) {
     if (!synth) return finish();
-    const utter = new SpeechSynthesisUtterance(text);
     const active = activeVoice();
-    const voice = synth.getVoices().find((v) => v.name === (active.engine === "browser" ? active.voice : voiceChoice.browser));
-    utter.voice = voice || null;
-    utter.lang = voice ? voice.lang : "en-US";
+    const voice = englishVoice(active.engine === "browser" ? active.voice : voiceChoice.browser);
+    if (!voice) {
+      if (!noVoiceToldOnce) announce("No English voice on this device, so replies are only written. Add one in Windows Settings > Time & language > Speech > Add voices.");
+      noVoiceToldOnce = true;
+      return finish();
+    }
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.voice = voice;
+    utter.lang = voice.lang;
     utter.rate = rate;
     utter.onend = finish;
     utter.onerror = finish;
