@@ -294,14 +294,16 @@ function buildVoicePick() {
     pick.append(g);
   }
   const device = browserVoices();
-  if (device.length) {
+  const { engine, voice } = activeVoice();
+  if (device.length || engine === "browser") {
     const g = document.createElement("optgroup"); g.label = "This device";
     for (const v of device) g.append(new Option(v.name.replace(/^Microsoft /, ""), `browser|${v.name}`));
+    // no English voice here: the picker still says so instead of showing another engine's voice
+    if (!device.length) g.append(new Option("No English voice", `browser|${voice}`));
     pick.append(g);
   }
   $("#voicePickWrap").hidden = pick.options.length < 2;
   $("#randomWrap").hidden = !voicePool().length;
-  const { engine, voice } = activeVoice();
   pick.value = `${engine}|${voice}`;
   if (pick.selectedIndex < 0 && pick.options.length) pick.selectedIndex = 0;
   pick.title = pick.selectedOptions[0] ? pick.selectedOptions[0].text : "";
@@ -459,7 +461,7 @@ function buildSettings() {
   const vid = savedVoiceId(cur);
   const list = engineVoices(cur);
   $("#voiceGrid").innerHTML = list.length ? list.map(v => `<button class="vrow" type="button" role="radio" aria-checked="${vid === v.id}" data-v="${esc(v.id)}"><span class="vface" style="--vc:${voiceCol(v.id)}"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span><span><b>${esc(v.label)}</b><span>${esc(v.kind)}</span></span><span class="play" aria-hidden="true"><svg class="ico"><use href="#i-play"/></svg></span></button>`).join("")
-    : `<p class="note">${cur === "browser" ? "No English voice on this device." : "No voices."}</p>`;
+    : (cur === "browser" ? "" : `<p class="note">No voices.</p>`);
   $$("#voiceGrid .vrow").forEach(b => b.onclick = () => {
     S.voices[cur] = b.dataset.v; S.sessionVoice = null; saveSettings(); buildVoicePick();
     $$("#voiceGrid .vrow").forEach(x => x.setAttribute("aria-checked", String(x === b)));
